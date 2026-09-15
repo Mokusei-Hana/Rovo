@@ -20,10 +20,10 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     [ObservableProperty] private SubfolderMode subfolders = SubfolderMode.All;
     [ObservableProperty] private string retries = "2";
     [ObservableProperty] private string retryDelaySeconds = "2";
-    [ObservableProperty] private string status = "Choose folders to get started.";
+    [ObservableProperty] private string status = "选择源文件夹和目标文件夹，即可开始。";
     [ObservableProperty] private string output = "";
     [ObservableProperty] private string? validationError;
-    [ObservableProperty] private string outputSummary = "Latest run · up to 10,000 lines";
+    [ObservableProperty] private string outputSummary = "本次日志 · 最多保留 10,000 行";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle))]
@@ -50,14 +50,14 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
         if (!int.TryParse(Retries, out var retryCount) || retryCount < 0 ||
             !int.TryParse(RetryDelaySeconds, out var delay) || delay < 0)
         {
-            ValidationError = "Retries and delay must be nonnegative whole numbers.";
+            ValidationError = "重试次数和间隔必须是大于或等于 0 的整数。";
             return;
         }
 
         var request = new CopyRequest(Source.Trim(), Destination.Trim(), Subfolders, retryCount, delay);
         IsRunning = true;
         IsCancelling = false;
-        Status = "Checking folders…";
+        Status = "正在检查文件夹…";
         using var cancellation = new CancellationTokenSource();
         runCancellation = cancellation;
         try
@@ -69,7 +69,7 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
             if (error is not null)
             {
                 ValidationError = error;
-                Status = "Check the folder paths and try again.";
+                Status = "请检查文件夹路径后重试。";
                 return;
             }
 
@@ -83,27 +83,27 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
             OutputRemovedCharacters = 0;
             OutputRemovedLines = 0;
             Output = "";
-            OutputSummary = "Latest run · up to 10,000 lines";
-            Status = "Copying…";
+            OutputSummary = "本次日志 · 最多保留 10,000 行";
+            Status = "正在复制…";
             // Service validation and Process.Start also perform synchronous operating-system work.
             var result = await Task.Run(() => service.RunAsync(request, new OutputProgress(QueueOutput), cancellation.Token), cancellation.Token);
             Status = result.Outcome switch
             {
-                CopyOutcome.Completed => result.ExitCode == 0 ? "Completed — no files needed copying." : "Copy completed.",
-                CopyOutcome.Attention => "Completed with differences — review the output.",
-                CopyOutcome.Canceled => "Canceled — files already copied are kept; an interrupted file may be incomplete.",
-                _ => "Copy failed — review the output."
+                CopyOutcome.Completed => result.ExitCode == 0 ? "已完成，没有需要复制的文件。" : "复制完成。",
+                CopyOutcome.Attention => "已完成，但存在差异，请查看日志。",
+                CopyOutcome.Canceled => "已取消。已复制的文件会保留，中断的文件可能不完整。",
+                _ => "复制失败，请查看日志。"
             };
             if (result.ExitCode is { } code)
-                Status += $" Exit code: {code}.";
+                Status += $" 退出代码：{code}。";
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
         {
-            Status = "Canceled.";
+            Status = "已取消。";
         }
         catch (Exception ex)
         {
-            Status = $"Copy failed: {ex.Message}";
+            Status = $"复制失败：{ex.Message}";
             QueueOutput(Status);
         }
         finally
@@ -120,7 +120,7 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     {
         if (!CanCancel()) return;
         IsCancelling = true;
-        Status = "Canceling — waiting for the current operation to stop…";
+        Status = "正在取消，请等待当前操作停止…";
         runCancellation?.Cancel();
     }
 
@@ -169,8 +169,8 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
         OutputRemovedLines = removed;
         Output = string.Join(Environment.NewLine, visibleOutput);
         OutputSummary = dropped == 0
-            ? $"Latest run · {visibleOutput.Count:N0} lines"
-            : $"Latest {visibleOutput.Count:N0} lines · {dropped:N0} older lines omitted";
+            ? $"本次日志 · {visibleOutput.Count:N0} 行"
+            : $"最近 {visibleOutput.Count:N0} 行 · 已省略 {dropped:N0} 行较早日志";
     }
 
     private sealed class OutputProgress(Action<string> report) : IProgress<string>

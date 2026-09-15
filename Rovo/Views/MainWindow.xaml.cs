@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.viewModel = viewModel;
         DataContext = viewModel;
+        SourceInitialized += (_, _) => WindowBackdrop.Apply(this);
         viewModel.PropertyChanging += ViewModel_PropertyChanging;
         outputTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background,
             (_, _) => viewModel.DrainOutput(), Dispatcher);
@@ -51,7 +52,7 @@ public partial class MainWindow : Window
             if (!IsLoaded || !viewModel.IsIdle) return;
             var dialog = new OpenFolderDialog
             {
-                Title = isSource ? "Choose source folder" : "Choose destination folder",
+                Title = isSource ? "选择源文件夹" : "选择目标文件夹",
                 Multiselect = false
             };
             if (exists) dialog.InitialDirectory = current;
@@ -62,7 +63,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or Win32Exception or ArgumentException)
         {
             if (IsLoaded)
-                MessageBox.Show(this, $"Could not open the folder picker: {ex.Message}", "Choose folder", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(this, $"无法打开文件夹选择器：{ex.Message}", "选择文件夹", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally
         {
@@ -77,8 +78,8 @@ public partial class MainWindow : Window
         if (waitingToClose) return;
 
         var answer = MessageBox.Show(this,
-            "A copy is running. Cancel the copy and close Rovo?\n\nFiles already copied will remain; an interrupted file may be incomplete.\nChoose No to keep copying.",
-            "Copy in progress", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+            "当前操作尚未结束，是否取消并关闭 Rovo？\n\n已复制的文件会保留，中断的文件可能不完整。\n选择“否”可继续当前操作。",
+            "正在复制", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer != MessageBoxResult.Yes) return;
 
         waitingToClose = true;

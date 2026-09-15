@@ -17,7 +17,7 @@
             </Setter>
         </Style>
         <Style TargetType="Window">
-            <Setter Property="FontFamily" Value="Segoe UI" />
+            <Setter Property="FontFamily" Value="Segoe UI, Microsoft YaHei UI" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="Foreground" Value="{StaticResource Ink}" />
             <Setter Property="Background" Value="#F3F3F3" />

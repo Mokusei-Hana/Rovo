@@ -53,7 +53,7 @@ public sealed class CopyBehaviorTests
                      Path.Combine(folders.Source, "child", "..") })
         {
             var error = CopyRequestValidator.Validate(new(folders.Source, destination));
-            Assert.Contains("For safety, Rovo", error);
+            Assert.Contains("为确保安全", error);
         }
     }
 
@@ -61,9 +61,9 @@ public sealed class CopyBehaviorTests
     public void RejectsMissingSourceAndDestinationFile()
     {
         using var folders = new TestFolders();
-        Assert.Contains("source folder", CopyRequestValidator.Validate(new(folders.Destination, folders.Source)));
+        Assert.Contains("源文件夹", CopyRequestValidator.Validate(new(folders.Destination, folders.Source)));
         File.WriteAllText(folders.Destination, "existing file");
-        Assert.Contains("destination is a file", CopyRequestValidator.Validate(new(folders.Source, folders.Destination)));
+        Assert.Contains("目标路径是文件", CopyRequestValidator.Validate(new(folders.Source, folders.Destination)));
     }
 
     [Theory]

@@ -7,10 +7,10 @@ namespace Rovo.Tests;
 public sealed class MainViewModelTests
 {
     [Theory]
-    [InlineData(0, "no files needed")]
-    [InlineData(1, "Copy completed")]
-    [InlineData(3, "differences")]
-    [InlineData(8, "failed")]
+    [InlineData(0, "没有需要复制的文件")]
+    [InlineData(1, "复制完成")]
+    [InlineData(3, "存在差异")]
+    [InlineData(8, "复制失败")]
     public async Task ShowsOutcomeAndDrainsFinalOutput(int exitCode, string status)
     {
         using var folders = new TestFolders();
@@ -22,7 +22,7 @@ public sealed class MainViewModelTests
         var vm = Create(service, folders);
         await vm.StartCommand.ExecuteAsync(null);
         Assert.Contains(status, vm.Status);
-        Assert.Contains($"Exit code: {exitCode}", vm.Status);
+        Assert.Contains($"退出代码：{exitCode}", vm.Status);
         Assert.Equal("last output line", vm.Output);
         Assert.True(vm.IsIdle);
         Assert.True(vm.StartCommand.CanExecute(null));
@@ -52,11 +52,11 @@ public sealed class MainViewModelTests
         Assert.Equal(1, calls);
         vm.CancelCommand.Execute(null);
         await running;
-        Assert.Equal("Canceled.", vm.Status);
+        Assert.Equal("已取消。", vm.Status);
         Assert.False(vm.IsRunning);
         await vm.StartCommand.ExecuteAsync(null);
         Assert.Equal(2, calls);
-        Assert.Contains("Copy completed", vm.Status);
+        Assert.Contains("复制完成", vm.Status);
     }
 
     [Fact]
@@ -103,12 +103,12 @@ public sealed class MainViewModelTests
         Assert.Equal(10_000, lines.Length);
         Assert.Equal("line 5000", lines[0]);
         Assert.Equal("line 14999", lines[^1]);
-        Assert.Contains("older lines omitted", vm.OutputSummary);
+        Assert.Contains("较早日志", vm.OutputSummary);
         await vm.StartCommand.ExecuteAsync(null);
         Assert.Equal("next run", vm.Output);
         Assert.Equal(0, vm.OutputRemovedCharacters);
         Assert.Equal(0, vm.OutputRemovedLines);
-        Assert.DoesNotContain("omitted", vm.OutputSummary);
+        Assert.DoesNotContain("已省略", vm.OutputSummary);
     }
 
     [Fact]
@@ -144,7 +144,7 @@ public sealed class MainViewModelTests
         }
         Assert.True(vm.IsIdle);
         Assert.False(vm.IsCancelling);
-        Assert.Contains("interrupted file may be incomplete", vm.Status);
+        Assert.Contains("中断的文件可能不完整", vm.Status);
         Assert.Equal("copy started", vm.Output);
     }
 
@@ -208,7 +208,7 @@ public sealed class MainViewModelTests
         Assert.Equal("line 15999", lines[^1]);
         Assert.Equal(6_000, vm.OutputRemovedLines);
         Assert.Equal(removedCharacters, vm.OutputRemovedCharacters);
-        Assert.Contains($"{6_000:N0} older lines omitted", vm.OutputSummary);
+        Assert.Contains($"{6_000:N0} 行较早日志", vm.OutputSummary);
     }
 
     private static MainViewModel Create(IRobocopyService service, TestFolders folders) => new(service)

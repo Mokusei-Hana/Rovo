@@ -8,29 +8,29 @@ public static class CopyRequestValidator
     public static string? Validate(CopyRequest request)
     {
         if (!Enum.IsDefined(request.Subfolders))
-            return "Choose a subfolder option.";
+            return "请选择子文件夹的复制方式。";
         if (request.Retries < 0 || request.RetryDelaySeconds < 0)
-            return "Retries and delay must be nonnegative whole numbers.";
+            return "重试次数和间隔必须是大于或等于 0 的整数。";
 
         try
         {
             if (!IsOrdinaryAbsolutePath(request.Source) || !IsOrdinaryAbsolutePath(request.Destination))
-                return "Enter absolute source and destination folder paths (local or UNC).";
+                return "请输入源文件夹和目标文件夹的绝对路径（本地或 UNC 网络路径）。";
 
             var source = Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.Source));
             var destination = Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.Destination));
             if (string.Equals(source, destination, StringComparison.OrdinalIgnoreCase) ||
                 IsWithin(source, destination) || IsWithin(destination, source))
-                return "For safety, Rovo requires separate folders: neither folder may contain the other.";
+                return "为确保安全，源文件夹与目标文件夹不能相同，也不能互相包含。";
 
             if (!Directory.Exists(source))
-                return "The source folder does not exist or cannot be accessed.";
+                return "源文件夹不存在或无法访问。";
             if (File.Exists(destination))
-                return "The destination is a file. Choose a folder path.";
+                return "目标路径是文件，请选择文件夹路径。";
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or UnauthorizedAccessException)
         {
-            return "One of the folder paths is invalid or cannot be accessed.";
+            return "文件夹路径无效或无法访问。";
         }
 
         return null;

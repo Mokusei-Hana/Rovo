@@ -12,7 +12,7 @@ public sealed class RobocopyService : IRobocopyService
     public async Task<CopyResult> RunAsync(CopyRequest request, IProgress<string> output, CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("Robocopy requires Windows.");
+            throw new PlatformNotSupportedException("Robocopy 只能在 Windows 上运行。");
         cancellationToken.ThrowIfCancellationRequested();
         var validationError = CopyRequestValidator.Validate(request);
         if (validationError is not null)
@@ -37,7 +37,7 @@ public sealed class RobocopyService : IRobocopyService
 
         using var process = new Process { StartInfo = startInfo };
         if (!process.Start())
-            throw new InvalidOperationException("Robocopy could not be started.");
+            throw new InvalidOperationException("无法启动 Robocopy。");
 
         var stdout = DrainAsync(process.StandardOutput, output);
         var stderr = DrainAsync(process.StandardError, output);
@@ -60,7 +60,7 @@ public sealed class RobocopyService : IRobocopyService
                 catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
                 {
                     // Retain ownership and keep the UI busy until the process exits.
-                    output.Report($"Could not stop Robocopy: {ex.Message} Waiting for it to exit.");
+                    output.Report($"无法停止 Robocopy：{ex.Message} 正在等待其退出。");
                 }
             }
             await process.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false);
