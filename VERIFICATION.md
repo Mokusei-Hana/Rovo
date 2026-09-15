@@ -29,7 +29,7 @@ now document the scope already present in README and the implementation.
 
 ## Validation evidence
 
-The current Work session is Linux and has no `dotnet` executable. Local
+The original Work session was Linux and had no `dotnet` executable. Local
 `dotnet restore Rovo.slnx` returned exit 127 (`dotnet: command not found`). The SDK
 installation endpoint was unreachable. Local build, tests, WPF startup, and
 Robocopy execution have not been claimed as successful.
@@ -42,8 +42,60 @@ verified commit `05bbbf2` with .NET SDK 10.0.401:
 | Windows | Passed | Passed, 0 warnings / 0 errors | 40 passed, 0 failed, 0 skipped |
 | Ubuntu | Passed | Passed, 0 warnings / 0 errors | 35 passed, 0 failed, 5 Windows-only tests skipped |
 
-Follow-up validation adds a real WPF process startup/idle-close smoke check and
-background folder-picker validation. Its result will be recorded once completed.
+Commit `0f1a486` added a real WPF process startup/idle-close smoke check and
+background folder-picker validation. These changes are included in the local
+Windows verification below.
+
+## Local Windows follow-up (2026-09-14)
+
+Reviewed both local branches with a clean starting worktree:
+
+| Branch | Commit | Progress |
+| --- | --- | --- |
+| `main` | `b1873e6` | Phase 1 copy workflow and initial tests; TASK sections still placeholders |
+| `fix/phase1-responsiveness` | `0f1a486` | Two commits ahead of main; clarified scope, responsiveness fixes, bounded output, CI and startup smoke check |
+
+Continued from the fix branch on `codex/phase1-completion`. Phase 1 functionality
+is implemented; interactive acceptance remains incomplete. No Phase 2 scope was added.
+
+Additional changes:
+
+- Preserve the selected retained text and viewed log lines when the 10,000-line
+  limit removes the beginning of the log. Previously, unchanged character indices
+  and scroll offsets could point to different text after truncation. Clip selections
+  whose text has been removed, and discard stale queued viewport callbacks.
+- Extend regression assertions for removed character/line counts and their reset
+  between runs. Verify Chinese/Japanese destination filenames with real Robocopy.
+- Extract the existing CI startup check to `scripts/Verify-Wpf.ps1`, so local and CI
+  verification execute the same check.
+
+This host is Windows 10.0.26200 and originally had only SDK 9.0.316. Downloaded
+Microsoft's SDK 10.0.401 ZIP into ignored `.tools/sdk` and verified its SHA-512
+against Microsoft's release metadata. The system SDK installation was not replaced.
+
+| Local check | Result |
+| --- | --- |
+| Restore `Rovo.slnx` | Passed |
+| Release build `Rovo.slnx --no-restore` | Passed; 0 warnings, 0 errors |
+| Tests `Rovo.Tests/Rovo.Tests.csproj -c Release --no-build` | 40 passed, 0 failed, 0 skipped; includes all 5 real Robocopy tests |
+| `scripts/Verify-Wpf.ps1` | Passed; responsive main window, normal idle close, exit code 0 |
+| One-off WPF viewport probe | Passed: retained Unicode selection, scrolled-back viewport, tail following, and clipping a removed selection after 16,000 output lines |
+| `git diff --check` | Passed |
+
+The viewport probe uses the actual `MainWindow`, bindings, dispatcher and TextBox
+with a fake output service; it does not drive native dialogs. Its temporary source
+is in ignored `.tools/WpfProbe`, and the automated test report is in ignored
+`TestResults/results.trx`. The current changes have not been pushed or run through
+remote CI. To repeat the normal checks on this host in PowerShell 7:
+
+```powershell
+$env:DOTNET_ROOT = "$PWD/.tools/sdk"
+$env:DOTNET_CLI_HOME = "$PWD/.tools/cli"
+& .tools/sdk/dotnet.exe restore Rovo.slnx
+& .tools/sdk/dotnet.exe build Rovo.slnx -c Release --no-restore
+& .tools/sdk/dotnet.exe test Rovo.Tests/Rovo.Tests.csproj -c Release --no-build
+& ./scripts/Verify-Wpf.ps1
+```
 
 ## Still requires interactive Windows verification
 

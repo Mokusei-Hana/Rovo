@@ -36,6 +36,9 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     private bool isCancelling;
 
     public bool IsIdle => !IsRunning;
+    // Describes the prefix removed by the current Output update, before bindings change.
+    public int OutputRemovedCharacters { get; private set; }
+    public int OutputRemovedLines { get; private set; }
     private bool CanStart() => !IsRunning;
     private bool CanCancel() => IsRunning && !IsCancelling;
 
@@ -77,6 +80,8 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
                 droppedLines = 0;
             }
             visibleOutput.Clear();
+            OutputRemovedCharacters = 0;
+            OutputRemovedLines = 0;
             Output = "";
             OutputSummary = "Latest run · up to 10,000 lines";
             Status = "Copying…";
@@ -137,6 +142,7 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     {
         string[] batch;
         var removed = 0;
+        var removedCharacters = 0;
         lock (outputLock)
         {
             if (pendingOutput.Count == 0) return;
@@ -149,7 +155,7 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
             visibleOutput.Enqueue(line);
             if (visibleOutput.Count > OutputLimit)
             {
-                visibleOutput.Dequeue();
+                removedCharacters += visibleOutput.Dequeue().Length + Environment.NewLine.Length;
                 removed++;
             }
         }
@@ -159,6 +165,8 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
             droppedLines += removed;
             dropped = droppedLines;
         }
+        OutputRemovedCharacters = removedCharacters;
+        OutputRemovedLines = removed;
         Output = string.Join(Environment.NewLine, visibleOutput);
         OutputSummary = dropped == 0
             ? $"Latest run · {visibleOutput.Count:N0} lines"

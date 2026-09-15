@@ -25,10 +25,14 @@ Use Windows with the .NET 10 SDK and the system Robocopy executable:
 dotnet restore Rovo.slnx
 dotnet build Rovo.slnx -c Release --no-restore
 dotnet test Rovo.Tests/Rovo.Tests.csproj -c Release --no-build
+pwsh -File scripts/Verify-Wpf.ps1
 dotnet run --project Rovo/Rovo.csproj -c Release --no-build
 ```
 
 The build is framework-dependent; running the built application requires the .NET 10 Desktop Runtime. No administrator elevation is requested. Source and destination access uses the current user's permissions.
+
+The PowerShell 7 smoke check starts the built WPF app, checks its window and responsiveness,
+then closes it normally. CI runs the same script. It does not replace the interactive checks below.
 
 The WPF project can be cross-built on Linux using its Windows targeting pack. UI-independent tests also run there; real Robocopy integration tests explicitly skip outside Windows. A cross-build does not verify WPF runtime behavior.
 

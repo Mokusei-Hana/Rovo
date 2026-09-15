@@ -21,6 +21,7 @@ public sealed class RobocopyIntegrationTests
         Directory.CreateDirectory(Path.Combine(source, "empty"));
         Directory.CreateDirectory(folders.Destination);
         File.WriteAllText(Path.Combine(source, "hello.txt"), "new content with a different size");
+        File.WriteAllText(Path.Combine(source, "中文 日本語 & report.txt"), "Unicode filename content");
         File.WriteAllText(Path.Combine(folders.Destination, "hello.txt"), "old");
         File.WriteAllText(Path.Combine(folders.Destination, "keep.txt"), "keep");
         var output = new CollectedOutput();
@@ -28,6 +29,7 @@ public sealed class RobocopyIntegrationTests
         Assert.True(result.ExitCode is >= 0 and < 8);
         Assert.Equal("new content with a different size", File.ReadAllText(Path.Combine(folders.Destination, "hello.txt")));
         Assert.True(File.Exists(Path.Combine(folders.Destination, "keep.txt")));
+        Assert.Equal("Unicode filename content", File.ReadAllText(Path.Combine(folders.Destination, "中文 日本語 & report.txt")));
         Assert.True(Directory.Exists(Path.Combine(folders.Destination, "empty")));
         Assert.NotEmpty(output.Lines);
     }

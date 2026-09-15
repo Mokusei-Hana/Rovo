@@ -14,10 +14,11 @@ public partial class MainWindow : Window
     private bool waitingToClose;
     private bool choosingFolder;
     private bool followOutput = true;
-    private double outputVerticalOffset;
+    private int outputFirstVisibleLine;
     private double outputHorizontalOffset;
     private int outputSelectionStart;
     private int outputSelectionLength;
+    private int outputRevision;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -93,29 +94,34 @@ public partial class MainWindow : Window
         // Read the old viewport before WPF replaces the bound text, not in TextChanged.
         followOutput = OutputBox.SelectionLength == 0 &&
             OutputBox.VerticalOffset >= OutputBox.ExtentHeight - OutputBox.ViewportHeight - 1;
-        outputVerticalOffset = OutputBox.VerticalOffset;
+        outputFirstVisibleLine = Math.Max(0, OutputBox.GetFirstVisibleLineIndex() - viewModel.OutputRemovedLines);
         outputHorizontalOffset = OutputBox.HorizontalOffset;
-        outputSelectionStart = OutputBox.SelectionStart;
-        outputSelectionLength = OutputBox.SelectionLength;
+        var removed = viewModel.OutputRemovedCharacters;
+        outputSelectionStart = Math.Max(0, OutputBox.SelectionStart - removed);
+        var selectionEnd = Math.Max(0, OutputBox.SelectionStart + OutputBox.SelectionLength - removed);
+        outputSelectionLength = selectionEnd - outputSelectionStart;
     }
 
     private void OutputBox_TextChanged(object sender, TextChangedEventArgs e)
     {
+        var revision = ++outputRevision;
         var follow = followOutput;
-        var vertical = outputVerticalOffset;
+        var firstLine = outputFirstVisibleLine;
         var horizontal = outputHorizontalOffset;
         var start = outputSelectionStart;
         var length = outputSelectionLength;
         // Scroll after layout has updated the extent for the new text.
         Dispatcher.InvokeAsync(() =>
         {
+            if (revision != outputRevision) return;
             if (follow)
                 OutputBox.ScrollToEnd();
             else
             {
                 start = Math.Min(start, OutputBox.Text.Length);
                 OutputBox.Select(start, Math.Min(length, OutputBox.Text.Length - start));
-                OutputBox.ScrollToVerticalOffset(vertical);
+                if (OutputBox.LineCount > 0)
+                    OutputBox.ScrollToLine(Math.Min(firstLine, OutputBox.LineCount - 1));
             }
             OutputBox.ScrollToHorizontalOffset(horizontal);
         }, DispatcherPriority.Loaded);

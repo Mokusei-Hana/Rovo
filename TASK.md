@@ -59,3 +59,14 @@ queues, log export, installers, WebView, large UI frameworks, databases, and plu
 4. Build
 5. Test
 6. Review
+
+## Current Progress (2026-09-14)
+- [x] Review `main` and `fix/phase1-responsiveness`; continue from the latter.
+- [x] Implement Phase 1 copy options, validation, cancellation, and bounded live output.
+- [x] Correct retained log selection/viewport when older output is removed.
+- [x] Local .NET 10 restore and Release build (0 warnings/errors).
+- [x] Pass all 40 tests on Windows, including 5 real Robocopy integration tests.
+- [x] Pass WPF startup/idle-close smoke check and focused log viewport probe.
+- [ ] Complete remaining interactive Windows checks: DPI/keyboard/dialogs, actual
+  unavailable UNC and denied access, close confirmation during copying/validation,
+  and extended large-tree responsiveness. See VERIFICATION.md for exact evidence.

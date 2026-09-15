@@ -106,6 +106,8 @@ public sealed class MainViewModelTests
         Assert.Contains("older lines omitted", vm.OutputSummary);
         await vm.StartCommand.ExecuteAsync(null);
         Assert.Equal("next run", vm.Output);
+        Assert.Equal(0, vm.OutputRemovedCharacters);
+        Assert.Equal(0, vm.OutputRemovedLines);
         Assert.DoesNotContain("omitted", vm.OutputSummary);
     }
 
@@ -186,10 +188,14 @@ public sealed class MainViewModelTests
         }), folders);
         var run = vm.StartCommand.ExecuteAsync(null);
         await firstBatch.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var removedCharacters = 0;
         try
         {
             vm.DrainOutput();
             Assert.Equal(8_000, vm.Output.Split(Environment.NewLine).Length);
+            Assert.Equal(0, vm.OutputRemovedCharacters);
+            removedCharacters = string.Join(Environment.NewLine,
+                vm.Output.Split(Environment.NewLine).Take(6_000)).Length + Environment.NewLine.Length;
         }
         finally
         {
@@ -200,6 +206,8 @@ public sealed class MainViewModelTests
         Assert.Equal(10_000, lines.Length);
         Assert.Equal("line 6000", lines[0]);
         Assert.Equal("line 15999", lines[^1]);
+        Assert.Equal(6_000, vm.OutputRemovedLines);
+        Assert.Equal(removedCharacters, vm.OutputRemovedCharacters);
         Assert.Contains($"{6_000:N0} older lines omitted", vm.OutputSummary);
     }
 
