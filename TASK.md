@@ -60,6 +60,16 @@ queues, log export, installers, WebView, large UI frameworks, databases, and plu
 5. Test
 6. Review
 
+### Development and validation policy
+- Prioritize implementing the requested functionality. Run only the necessary
+  build and existing tests appropriate to the change; do not repeat equivalent checks.
+- Do not create extra UI test projects, probes, or temporary verification tools
+  unless needed to investigate a concrete bug.
+- List UI/UX behaviors requiring manual confirmation for the user to check.
+- Commit completed work directly; permission to commit does not imply permission to push.
+- Phase 2 functionality has not been specified. Obtain the next feature scope
+  before adding features currently listed as out of scope.
+
 ## Current Progress (2026-09-14)
 - [x] Review `main` and `fix/phase1-responsiveness`; continue from the latter.
 - [x] Implement Phase 1 copy options, validation, cancellation, and bounded live output.
