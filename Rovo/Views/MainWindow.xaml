@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="clr-namespace:Rovo.Models"
-        Title="Rovo" Language="zh-CN" Width="780" Height="780" MinWidth="660" MinHeight="600"
+        Title="Rovo" Icon="/Assets/Rovo.ico" Language="zh-CN" Width="780" Height="780" MinWidth="660" MinHeight="600"
         WindowStartupLocation="CenterScreen" Closing="Window_Closing">
     <Grid>
         <Grid.RowDefinitions>
@@ -13,9 +13,7 @@
 
         <Grid Margin="24,20,24,18">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-            <Border Width="40" Height="40" Background="#E4EDF7" CornerRadius="4" Margin="0,0,12,0" VerticalAlignment="Center">
-                <TextBlock Text="&#xE8B7;" Style="{StaticResource Glyph}" Foreground="{StaticResource Accent}" HorizontalAlignment="Center" FontSize="22" />
-            </Border>
+            <Image Source="{StaticResource RovoIcon}" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center" AutomationProperties.Name="Rovo 图标" />
             <StackPanel Grid.Column="1">
                 <TextBlock Text="Rovo" FontSize="24" FontWeight="SemiBold" />
                 <TextBlock Text="文件复制，简单一点。" Foreground="{StaticResource MutedInk}" FontSize="12" Margin="0,2,0,0" />
@@ -70,25 +68,27 @@
                                 <TextBlock Text="子文件夹与重试" Foreground="{StaticResource MutedInk}" FontSize="12" VerticalAlignment="Center" />
                             </StackPanel>
                         </Expander.Header>
-                        <Grid Margin="6,16,2,4">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="100" /><ColumnDefinition Width="126" /></Grid.ColumnDefinitions>
-                            <StackPanel Margin="0,0,16,0">
-                                <Label Content="子文件夹(_U)" Target="{Binding ElementName=SubfolderSelection}" FontWeight="Normal" />
-                                <ComboBox x:Name="SubfolderSelection" SelectedValue="{Binding Subfolders}" SelectedValuePath="Tag" AutomationProperties.Name="子文件夹">
-                                    <ComboBoxItem Content="不包含子文件夹" Tag="{x:Static models:SubfolderMode.None}" />
-                                    <ComboBoxItem Content="非空子文件夹" Tag="{x:Static models:SubfolderMode.NonEmpty}" />
-                                    <ComboBoxItem Content="所有子文件夹" Tag="{x:Static models:SubfolderMode.All}" />
-                                </ComboBox>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Margin="0,0,16,0">
-                                <Label Content="重试次数(_R)" Target="{Binding ElementName=RetryCount}" FontWeight="Normal" />
-                                <TextBox x:Name="RetryCount" Text="{Binding Retries, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="重试次数" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="2">
-                                <Label Content="间隔（秒）(_W)" Target="{Binding ElementName=RetryDelay}" FontWeight="Normal" />
-                                <TextBox x:Name="RetryDelay" Text="{Binding RetryDelaySeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="重试间隔（秒）" />
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel Margin="6,16,2,4">
+                            <Label Content="子文件夹(_U)" Target="{Binding ElementName=SubfolderSelection}" FontWeight="Normal" />
+                            <ListBox x:Name="SubfolderSelection" Style="{StaticResource SegmentedSelection}"
+                                     SelectedValue="{Binding Subfolders, Mode=TwoWay}" SelectedValuePath="Tag" AutomationProperties.Name="子文件夹复制方式">
+                                <ListBoxItem Content="不包含" Tag="{x:Static models:SubfolderMode.None}" ToolTip="只复制源文件夹中的文件，不包含子文件夹" AutomationProperties.Name="不包含子文件夹" />
+                                <ListBoxItem Content="仅非空" Tag="{x:Static models:SubfolderMode.NonEmpty}" ToolTip="包含有文件的子文件夹，跳过空文件夹" AutomationProperties.Name="仅包含非空子文件夹" />
+                                <ListBoxItem Content="全部" Tag="{x:Static models:SubfolderMode.All}" ToolTip="包含所有子文件夹，包括空文件夹" AutomationProperties.Name="包含所有子文件夹" />
+                            </ListBox>
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="120" /><ColumnDefinition Width="142" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,16,0">
+                                    <Label Content="重试次数(_R)" Target="{Binding ElementName=RetryCount}" FontWeight="Normal" />
+                                    <TextBox x:Name="RetryCount" Text="{Binding Retries, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="重试次数" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                    <Label Content="间隔（秒）(_W)" Target="{Binding ElementName=RetryDelay}" FontWeight="Normal" />
+                                    <TextBox x:Name="RetryDelay" Text="{Binding RetryDelaySeconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="重试间隔（秒）" />
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" Text="复制失败时，按此设置重试。" TextWrapping="Wrap" Foreground="{StaticResource MutedInk}" FontSize="12" VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                            </Grid>
+                        </StackPanel>
                     </Expander>
                 </Border>
 

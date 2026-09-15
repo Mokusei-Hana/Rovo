@@ -1,0 +1,21 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Editable vector master, on a transparent 256 x 256 canvas. -->
+    <DrawingImage x:Key="RovoIcon">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="M0,0 H256 V256 H0 Z" />
+                <GeometryDrawing Brush="#82B9ED" Geometry="M36,28 H91 L111,48 H186 Q202,48 202,64 V170 Q202,186 186,186 H36 Q20,186 20,170 V44 Q20,28 36,28 Z" />
+                <GeometryDrawing Geometry="M66,68 H120 L140,88 H220 Q236,88 236,104 V212 Q236,228 220,228 H66 Q50,228 50,212 V84 Q50,68 66,68 Z">
+                    <GeometryDrawing.Brush>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0.7,1">
+                            <GradientStop Color="#1686DE" Offset="0" />
+                            <GradientStop Color="#0054AA" Offset="1" />
+                        </LinearGradientBrush>
+                    </GeometryDrawing.Brush>
+                </GeometryDrawing>
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M88,145 H160 V124 Q160,119 165,122 L200,151 Q205,155 200,159 L165,188 Q160,191 160,186 V165 H88 Q83,165 83,160 V150 Q83,145 88,145 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+</ResourceDictionary>
