@@ -118,3 +118,87 @@ The WPF smoke check only covers startup, responsiveness, and idle close. Automat
 checks do not cover visual DPI behavior, real UNC availability, log interaction,
 or close confirmation while copying. No rollback,
 filesystem-alias resolution, or new Phase 2 features are included.
+
+## UI modernization
+
+Presentation-only change. No model, service, or view-model code was touched, and
+the test project does not compile any file that changed.
+
+### What changed
+
+- Colour tokens moved out of `App.xaml` into `Assets/Theme/Tokens.Light.xaml` and
+  `Assets/Theme/Tokens.Dark.xaml`, and every control template into
+  `Assets/Theme/Controls.xaml`. All brush references are `DynamicResource`, so one
+  dictionary swap restyles the whole window.
+- `Views/ThemeManager.cs` reads `AppsUseLightTheme` from the current user's
+  `Themes\Personalize` key, applies the matching dictionary, and re-applies it when
+  the shell broadcasts `WM_SETTINGCHANGE` for `ImmersiveColorSet`.
+- `Views/WindowBackdrop.cs` now also sets `DWMWA_USE_IMMERSIVE_DARK_MODE` (falling
+  back to attribute 19) so the title bar matches a dark app theme, and installs the
+  message hook that drives the live theme switch. The Mica setup is unchanged.
+- New templates for `Button`, `TextBox`, `Label`, `ListBox` (segmented selection),
+  `Expander`, `ScrollBar`, `ProgressBar`, and `ToolTip`; new card, focus-ring, and
+  text styles; redesigned `MainWindow.xaml` layout.
+- The indeterminate progress bar uses a `ScaleTransform` wipe rather than a
+  pixel-width animation, so it reads the same at minimum size and maximised.
+
+### Deliberate deviations from the previous look
+
+- The light accent is the requested `#005FB8`. The dark theme uses `#4CC2FF` from
+  the same hue family. This is what Windows does with the system accent: `#005FB8`
+  on a `#202020` surface is too dark for button fills, focus rings, and indicators.
+- The subfolder selector now fills the selected segment with the accent colour
+  instead of leaving it white with a small underline.
+
+### Evidence (local Windows, this host)
+
+| Check | Result |
+| --- | --- |
+| Release build `Rovo.slnx -c Release --no-restore` | Passed; 0 warnings, 0 errors (`NU1900` only: the NuGet vulnerability feed is unreachable offline) |
+| Tests `Rovo.Tests -c Release --no-build` | 40 passed, 0 failed, 0 skipped — identical to the pre-change count |
+| `scripts/Verify-Wpf.ps1` | Passed on 3 consecutive runs |
+| XAML packaging | `App`, `Icon`, `Controls`, `Tokens.Light`, `Tokens.Dark`, and `MainWindow` all compiled to `.baml`, so both theme dictionaries are valid and packaged |
+| Startup time | current 646–691 ms to first responsive frame vs baseline 655–692 ms (8 alternating samples, quiet machine) |
+| Idle close latency | current 103–109 ms vs baseline 108–109 ms |
+
+`Tokens.Dark.baml` being produced by the compiler is the only automated check that
+the dark dictionary is well formed; its on-screen appearance is not covered.
+
+Automated screen capture was attempted and is not usable on this host: the Rovo
+window cannot take the foreground (`SetForegroundWindow` fails, so a screen grab
+returns the occluding window), and `PrintWindow` with `PW_RENDERFULLCONTENT`
+returns a different result on every run — one coherent frame, one partial frame,
+and one entirely black frame for the same window. One coherent frame did confirm
+the palette reaches the screen: window background `#F3F3F3`, card surface
+`#FCFCFC`, `Text.Primary` `#1A1A1A`, `Text.Tertiary` `#8A8A8A`, `Accent.Subtle`
+`#E8EFF6`, and `Accent` `#005FB8` in the folder badges. That frame also showed the
+Mica material is **not** active here, so this host exercised the opaque-background
+fallback path. No claim is made about the parts of the layout that frame did not
+show; a human must confirm the rendering.
+
+### Environment notes for this host
+
+- `dotnet build`/`test` must run with `-m:1`. Parallel MSBuild nodes are killed
+  with `MSB5021` under the DSH file sandbox.
+- `dotnet restore Rovo.slnx` exits 1 with no output here. Restoring
+  `Rovo/Rovo.csproj` and `Rovo.Tests/Rovo.Tests.csproj` individually succeeds.
+- `dotnet test` needs a sandbox mode that permits process-handle access. Without it
+  the test host aborts in `ProcessHelper.SetExitCallback` with `Win32Exception (5)`
+  before any test runs. `EnableRaisingEvents` is denied even for the current
+  process, so this is an environment restriction rather than a code fault.
+- `scripts/Verify-Wpf.ps1` fails intermittently when the machine is busy under
+  another build or test run: it samples `Process.Responding` once, immediately
+  after the window handle appears. On a quiet machine it passed 3 of 3.
+
+### Still requires interactive Windows verification
+
+1. Compare the light and dark rendering side by side, and switch the Windows app
+   theme while Rovo is open: the window, title bar, and every card must restyle
+   without a restart and without a layout jump.
+2. Confirm the scrollbar, segmented selector, expander chevron, hovers, focus
+   rings, and the indeterminate progress wipe animate correctly.
+3. Re-check the acceptance items from the previous section at 100%, 150%, and 200%
+   scaling, especially the minimum window size, the two path fields, and the log.
+4. Verify the log empty state and the validation panel still appear and that
+   text stays legible over Mica, including with transparency effects disabled in
+   Windows settings.

@@ -12,6 +12,7 @@ Choose source and destination folders, select subfolder handling, set retries, a
 - Normal Robocopy output is decoded using the Windows OEM code page. Rovo does not force `/UNICODE`; characters outside that code page may not display faithfully even though Unicode paths are passed intact.
 - Exit codes 0–1 indicate completion, 2–7 indicate differences to review, and 8 or above indicate failure. Output for the latest run is limited to 10,000 lines.
 - Older output omitted by the limit is counted below the log. Scroll back or select text to inspect it; automatic scrolling resumes when you return to the bottom with no selection. Lines that age out of the limit cannot be preserved.
+- The window follows the Windows app theme: it opens in the light or dark token set reported by the shell and switches live when that setting changes. On Windows 11 22H2 and later the Mica material is used behind translucent cards; older systems and high-contrast sessions keep an opaque themed background.
 - Source and destination must be absolute local or UNC paths. The source must exist; Robocopy can create the destination.
 - Rovo rejects equal or nested paths as an application safety restriction, not a Robocopy limitation. This check compares normalized paths; it does not resolve filesystem aliases or mapped drives.
 

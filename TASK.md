@@ -77,6 +77,9 @@ queues, log export, installers, WebView, large UI frameworks, databases, and plu
 - [x] Local .NET 10 restore and Release build (0 warnings/errors).
 - [x] Pass all 40 tests on Windows, including 5 real Robocopy integration tests.
 - [x] Pass WPF startup/idle-close smoke check and focused log viewport probe.
+- [x] Modernize the UI: split colour tokens into light/dark dictionaries, follow the
+  Windows app theme at runtime, restyle every control template, and rebuild the
+  window layout. See VERIFICATION.md for the evidence and the manual checks left.
 - [ ] Complete remaining interactive Windows checks: DPI/keyboard/dialogs, actual
   unavailable UNC and denied access, close confirmation during copying/validation,
   and extended large-tree responsiveness. See VERIFICATION.md for exact evidence.
