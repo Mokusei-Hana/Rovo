@@ -1,0 +1,48 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Light theme tokens. Cards stay translucent so the Mica material applied by
+         WindowBackdrop shows through; every brush is consumed through DynamicResource
+         so ThemeManager can swap this whole dictionary at runtime. -->
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="Window.Background" Color="#F3F3F3" />
+    <SolidColorBrush x:Key="Card.Background" Color="#B8FFFFFF" />
+    <SolidColorBrush x:Key="Card.Border" Color="#1A000000" />
+    <SolidColorBrush x:Key="Surface.Opaque" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="Well.Background" Color="#66FFFFFF" />
+    <SolidColorBrush x:Key="Well.Border" Color="#17000000" />
+    <SolidColorBrush x:Key="Footer.Background" Color="#99FFFFFF" />
+    <SolidColorBrush x:Key="ToolTip.Background" Color="#FFFFFFFF" />
+    <SolidColorBrush x:Key="ToolTip.Border" Color="#1F000000" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="Text.Primary" Color="#1A1A1A" />
+    <SolidColorBrush x:Key="Text.Secondary" Color="#5D5D5D" />
+    <SolidColorBrush x:Key="Text.Tertiary" Color="#8A8A8A" />
+    <SolidColorBrush x:Key="Text.OnAccent" Color="#FFFFFFFF" />
+
+    <!-- Accent -->
+    <SolidColorBrush x:Key="Accent" Color="#005FB8" />
+    <SolidColorBrush x:Key="Accent.Hover" Color="#1A6FC4" />
+    <SolidColorBrush x:Key="Accent.Pressed" Color="#00529E" />
+    <SolidColorBrush x:Key="Accent.Subtle" Color="#14005FB8" />
+    <SolidColorBrush x:Key="Accent.Text" Color="#005FB8" />
+
+    <!-- Controls -->
+    <SolidColorBrush x:Key="Control.Background" Color="#CCFFFFFF" />
+    <SolidColorBrush x:Key="Control.Border" Color="#24000000" />
+    <SolidColorBrush x:Key="Control.BorderHover" Color="#3D000000" />
+    <SolidColorBrush x:Key="Divider" Color="#14000000" />
+    <SolidColorBrush x:Key="Overlay.Hover" Color="#0F000000" />
+    <SolidColorBrush x:Key="Overlay.Pressed" Color="#1F000000" />
+
+    <!-- Scrolling and progress -->
+    <SolidColorBrush x:Key="Scroll.Thumb" Color="#59000000" />
+    <SolidColorBrush x:Key="Scroll.ThumbHover" Color="#8C000000" />
+    <SolidColorBrush x:Key="Progress.Track" Color="#1A000000" />
+
+    <!-- Validation feedback -->
+    <SolidColorBrush x:Key="Info.Background" Color="#FFF4CE" />
+    <SolidColorBrush x:Key="Info.Border" Color="#E8D59A" />
+    <SolidColorBrush x:Key="Info.Foreground" Color="#6B4A00" />
+</ResourceDictionary>
