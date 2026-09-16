@@ -166,6 +166,46 @@ public sealed class RobocopyIntegrationTests
         Assert.Equal("locked content", File.ReadAllText(Path.Combine(folders.Destination, "locked.txt")));
     }
 
+    [WindowsFact]
+    public async Task CopiesASingleFileKeepingItsName()
+    {
+        using var folders = new TestFolders();
+        var file = Path.Combine(folders.Source, "report.txt");
+        File.WriteAllText(file, new string('r', 1234));
+        File.WriteAllText(Path.Combine(folders.Source, "other.txt"), "must not be copied");
+        var progress = new CollectedProgress();
+        var result = await new RobocopyService().RunAsync(
+            new(file, folders.Destination), new CollectedOutput(), progress, CancellationToken.None);
+
+        Assert.True(result.ExitCode is >= 0 and < 8);
+        Assert.Equal(new string('r', 1234), File.ReadAllText(Path.Combine(folders.Destination, "report.txt")));
+        Assert.False(File.Exists(Path.Combine(folders.Destination, "other.txt")));
+        Assert.NotNull(result.Summary);
+        Assert.Equal(1, result.Summary.FilesCopied);
+        Assert.Equal(1234, result.Summary.BytesCopied);
+        Assert.Equal(1, progress.FilesDone);
+    }
+
+    [WindowsFact]
+    public async Task SingleFileSourceDoesNotPickUpTheSameNameFromSubfolders()
+    {
+        using var folders = new TestFolders();
+        var nested = Directory.CreateDirectory(Path.Combine(folders.Source, "nested")).FullName;
+        var file = Path.Combine(folders.Source, "report.txt");
+        File.WriteAllText(file, "top level");
+        File.WriteAllText(Path.Combine(nested, "report.txt"), "nested copy");
+
+        var result = await new RobocopyService().RunAsync(
+            new(file, folders.Destination), new CollectedOutput(), new NoProgress(), CancellationToken.None);
+
+        Assert.True(result.ExitCode is >= 0 and < 8);
+        Assert.Equal("top level", File.ReadAllText(Path.Combine(folders.Destination, "report.txt")));
+        // Omitting /E and /S is what keeps the nested file out.
+        Assert.False(File.Exists(Path.Combine(folders.Destination, "nested", "report.txt")));
+        Assert.NotNull(result.Summary);
+        Assert.Equal(1, result.Summary.FilesCopied);
+    }
+
     private sealed class CollectedOutput : IProgress<string>
     {
         private readonly System.Collections.Concurrent.ConcurrentQueue<string> lines = new();

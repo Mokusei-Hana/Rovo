@@ -6,13 +6,22 @@ public static class RobocopyArguments
 {
     public static IReadOnlyList<string> Build(CopyRequest request)
     {
-        var arguments = new List<string> { request.Source, request.Destination };
-        switch (request.Subfolders)
+        var (directory, filter) = CopySource.Resolve(request.Source);
+        var arguments = new List<string> { directory, request.Destination };
+        if (filter is not null)
         {
-            case SubfolderMode.None: break;
-            case SubfolderMode.NonEmpty: arguments.Add("/S"); break;
-            case SubfolderMode.All: arguments.Add("/E"); break;
-            default: throw new ArgumentOutOfRangeException(nameof(request));
+            // Restricts the copy to that one name.
+            arguments.Add(filter);
+        }
+        else
+        {
+            switch (request.Subfolders)
+            {
+                case SubfolderMode.None: break;
+                case SubfolderMode.NonEmpty: arguments.Add("/S"); break;
+                case SubfolderMode.All: arguments.Add("/E"); break;
+                default: throw new ArgumentOutOfRangeException(nameof(request));
+            }
         }
         arguments.Add($"/R:{request.Retries}");
         arguments.Add($"/W:{request.RetryDelaySeconds}");

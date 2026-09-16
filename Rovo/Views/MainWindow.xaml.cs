@@ -12,7 +12,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel viewModel;
     private readonly DispatcherTimer outputTimer;
     private bool waitingToClose;
-    private bool choosingFolder;
+    private bool choosingPath;
     private bool followOutput = true;
     private int outputFirstVisibleLine;
     private double outputHorizontalOffset;
@@ -40,10 +40,12 @@ public partial class MainWindow : Window
 
     private async void BrowseDestination_Click(object sender, RoutedEventArgs e) => await BrowseFolderAsync(isSource: false);
 
+    private async void BrowseSourceFile_Click(object sender, RoutedEventArgs e) => await BrowseFileAsync();
+
     private async Task BrowseFolderAsync(bool isSource)
     {
-        if (choosingFolder || !viewModel.IsIdle) return;
-        choosingFolder = true;
+        if (choosingPath || !viewModel.IsIdle) return;
+        choosingPath = true;
         try
         {
             var current = isSource ? viewModel.Source : viewModel.Destination;
@@ -67,7 +69,43 @@ public partial class MainWindow : Window
         }
         finally
         {
-            choosingFolder = false;
+            choosingPath = false;
+        }
+    }
+
+    // A single-file source is resolved into a folder plus a file filter when the
+    // arguments are built; the destination stays a folder and the name is kept.
+    private async Task BrowseFileAsync()
+    {
+        if (choosingPath || !viewModel.IsIdle) return;
+        choosingPath = true;
+        try
+        {
+            var current = viewModel.Source;
+            var exists = await Task.Run(() => System.IO.File.Exists(current));
+            if (!IsLoaded || !viewModel.IsIdle) return;
+            var dialog = new OpenFileDialog
+            {
+                Title = "选择要复制的文件",
+                Multiselect = false,
+                CheckFileExists = true
+            };
+            if (exists)
+            {
+                var folder = System.IO.Path.GetDirectoryName(current);
+                if (!string.IsNullOrEmpty(folder)) dialog.InitialDirectory = folder;
+            }
+            if (dialog.ShowDialog(this) != true) return;
+            viewModel.Source = dialog.FileName;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or Win32Exception or ArgumentException)
+        {
+            if (IsLoaded)
+                MessageBox.Show(this, $"无法打开文件选择器：{ex.Message}", "选择文件", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            choosingPath = false;
         }
     }
 

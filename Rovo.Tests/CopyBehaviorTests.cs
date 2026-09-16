@@ -94,4 +94,68 @@ public sealed class CopyBehaviorTests
         Assert.NotNull(CopyRequestValidator.Validate(new(folders.Source, folders.Destination, RetryDelaySeconds: -1)));
         Assert.NotNull(CopyRequestValidator.Validate(new(folders.Source, folders.Destination, (SubfolderMode)99)));
     }
+
+    [Fact]
+    public void ResolvesASingleFileSourceIntoItsFolderAndName()
+    {
+        using var folders = new TestFolders();
+        var file = Path.Combine(folders.Source, "report.txt");
+        File.WriteAllText(file, "content");
+
+        var (directory, filter) = CopySource.Resolve(file);
+
+        Assert.Equal(folders.Source, directory);
+        Assert.Equal("report.txt", filter);
+    }
+
+    [Fact]
+    public void LeavesFolderSourcesAndUnknownPathsAlone()
+    {
+        using var folders = new TestFolders();
+        Assert.Equal((folders.Source, null), CopySource.Resolve(folders.Source));
+
+        var absent = Path.Combine(folders.Root, "absent");
+        Assert.Equal((absent, null), CopySource.Resolve(absent));
+    }
+
+    [Fact]
+    public void SingleFileSourceBecomesAFolderPlusFilterAndDropsRecursion()
+    {
+        using var folders = new TestFolders();
+        var file = Path.Combine(folders.Source, "report.txt");
+        File.WriteAllText(file, "content");
+
+        var arguments = RobocopyArguments.Build(new(file, folders.Destination, SubfolderMode.All, 0, 3));
+
+        Assert.Equal(
+            new[] { folders.Source, folders.Destination, "report.txt", "/R:0", "/W:3", "/XJ", "/NP", "/BYTES" },
+            arguments);
+        // /E or /S would also pick up any same-named file from every subdirectory.
+        Assert.DoesNotContain("/E", arguments);
+        Assert.DoesNotContain("/S", arguments);
+    }
+
+    [Fact]
+    public void AcceptsASingleFileSourceAndRejectsCopyingItOntoItself()
+    {
+        using var folders = new TestFolders();
+        var file = Path.Combine(folders.Source, "report.txt");
+        File.WriteAllText(file, "content");
+
+        Assert.Null(CopyRequestValidator.Validate(new(file, folders.Destination)));
+        Assert.Contains("已在目标文件夹", CopyRequestValidator.Validate(new(file, folders.Source)));
+    }
+
+    [Fact]
+    public void AllowsAFileCopiedIntoASubfolderOfItsOwnFolder()
+    {
+        // Copying a folder into itself recurses; copying one file into a subfolder
+        // of the folder holding it does not, because no recursion switch is passed.
+        using var folders = new TestFolders();
+        var child = Directory.CreateDirectory(Path.Combine(folders.Source, "child")).FullName;
+        var file = Path.Combine(folders.Source, "report.txt");
+        File.WriteAllText(file, "content");
+
+        Assert.Null(CopyRequestValidator.Validate(new(file, child)));
+    }
 }

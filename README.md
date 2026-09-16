@@ -4,7 +4,9 @@ A small Windows Robocopy frontend built with C#, .NET 10, WPF, and CommunityTool
 
 ## Phase 1
 
-Choose source and destination folders, select subfolder handling, set retries, and start copying. Rovo shows live output and the final exit code. Cancel stops Robocopy; files already copied remain and an interrupted file may be incomplete.
+Choose a source folder or a single file plus a destination folder, select subfolder handling, set retries, and start copying. Rovo shows live output and the final exit code. Cancel stops Robocopy; files already copied remain and an interrupted file may be incomplete.
+
+- The source may be a folder or a single file. A file is copied by name into the destination folder, and the subfolder options do not apply to it. Renaming on copy is not offered, because Robocopy cannot rename.
 
 - Copies new and changed files using standard Robocopy behavior. Destination-only files are kept.
 - Defaults: all subfolders, two retries, two seconds between retries.

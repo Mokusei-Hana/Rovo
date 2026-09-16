@@ -264,3 +264,30 @@ about how these surfaces look. The data path is verified; the rendering is not.
 4. Toggle the compact log view and confirm the file rows disappear while the summary
    stays, and that progress still advances.
 5. Preview, then edit the source, and confirm the preview summary is cleared.
+
+## Single-file source (requested after Phase 2)
+
+Robocopy copies folder to folder, so a file source is resolved into the folder holding
+it plus a filter for its name (`CopySource.Resolve`). The file keeps its name and the
+destination stays a folder, so preview, progress, summary and failures all apply
+unchanged. No new Robocopy switch was needed.
+
+| Check | Result |
+| --- | --- |
+| Release build | 0 warnings, 0 errors |
+| Tests | 81 passed, 0 failed, 0 skipped (74 before; 7 added) |
+| `scripts/Verify-Wpf.ps1` | Passed on 2 consecutive runs |
+
+The integration test that matters most copies a file whose name also exists in a
+subfolder, then asserts the nested copy is absent. Omitting `/S` and `/E` for a file
+source is the only thing preventing Robocopy from collecting same-named files from
+every subdirectory, so that behaviour is pinned by a test rather than by a comment.
+
+### Still requires interactive Windows verification
+
+1. Use both source buttons: "文件夹…" must open the folder picker and "单个文件…" the
+   file picker, and the chosen path must reach the source field.
+2. Paste a file path into the source field and confirm it is accepted without using a
+   button.
+3. Confirm the two source buttons, the path field, and the destination field still fit
+   at the minimum window size and at 200% scaling.

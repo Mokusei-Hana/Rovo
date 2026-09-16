@@ -20,7 +20,8 @@ Modern lightweight GUI frontend for Windows Robocopy.
 ## Phase 1 Requirements
 The scope below records the existing README and implementation; it does not add a later phase.
 
-- Select absolute source and destination folders (local or UNC).
+- Select absolute source and destination folders (local or UNC). A later request
+  also allows the source to name a single file; see "Single-file source" below.
 - Copy new/changed files; retain destination-only files.
 - Choose no subfolders, nonempty subfolders, or all subfolders.
 - Configure nonnegative retry count and delay; defaults are 2 and 2 seconds.
@@ -87,6 +88,21 @@ the light/dark themed UI.
   including a non-ASCII path case.
 - Real Robocopy integration tests cover preview, the summary, and cancellation of
   a run with a known total.
+
+## Single-file source
+
+Requested directly, after Phase 2 was scoped. Robocopy copies folder to folder, so a
+file source is expressed as the folder holding it plus a filter for its name; the
+file keeps its name and the destination stays a folder.
+
+- The source may name an existing file. It is resolved into its folder plus the file
+  name, which is passed as Robocopy's filter argument.
+- `/S` and `/E` are omitted for a file source: passing either would also collect any
+  file of the same name from every subdirectory.
+- The subfolder choice has no effect on a file source.
+- Copying a file into the folder it already sits in is rejected; copying it into a
+  subfolder of that folder is allowed, because no recursion switch is passed.
+- Renaming on copy is not offered, because Robocopy cannot rename.
 
 ## UI / UX
 - Native WPF, keyboard-accessible controls, readable errors, and activity

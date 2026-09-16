@@ -62,16 +62,17 @@
                                        Foreground="{DynamicResource Accent.Text}" />
                         </Border>
                         <StackPanel Grid.Row="0" Grid.Column="1">
-                            <Label Content="源文件夹(_S)" Target="{Binding ElementName=SourcePath}" />
+                            <Label Content="来源(_S)" Target="{Binding ElementName=SourcePath}" />
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Grid>
                                     <TextBox x:Name="SourcePath" Text="{Binding Source, UpdateSourceTrigger=PropertyChanged}"
-                                             AutomationProperties.Name="源文件夹" ToolTip="{Binding Source}" />
-                                    <TextBlock Text="选择要复制的文件夹">
+                                             AutomationProperties.Name="源文件夹或源文件" ToolTip="{Binding Source}" />
+                                    <TextBlock Text="选择要复制的文件夹，或粘贴单个文件的路径">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource FieldPlaceholder}">
                                                 <Style.Triggers>
@@ -83,8 +84,12 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                 </Grid>
-                                <Button Grid.Column="1" Content="浏览…" Margin="10,0,0,0" Click="BrowseSource_Click"
-                                        AutomationProperties.Name="浏览源文件夹" />
+                                <Button Grid.Column="1" Content="文件夹…" Margin="10,0,0,0" MinWidth="80" Click="BrowseSource_Click"
+                                        AutomationProperties.Name="浏览源文件夹"
+                                        ToolTip="选择一个文件夹，复制其中的文件" />
+                                <Button Grid.Column="2" Content="单个文件…" Margin="8,0,0,0" MinWidth="80" Click="BrowseSourceFile_Click"
+                                        AutomationProperties.Name="选择源文件"
+                                        ToolTip="选择单个文件。文件名保持不变，目标仍填文件夹。" />
                             </Grid>
                         </StackPanel>
 
@@ -137,7 +142,7 @@
                         </StackPanel>
                     </Grid>
                 </Border>
-                <TextBlock Text="复制新增或已更改的文件，保留目标文件夹中独有的文件。" Style="{StaticResource Caption}"
+                <TextBlock Text="复制新增或已更改的文件，保留目标文件夹中独有的文件。来源为单个文件时，文件名保持不变。" Style="{StaticResource Caption}"
                            Margin="4,10,0,18" />
 
                 <Border Style="{StaticResource Card}" Padding="20,14,20,16">
