@@ -202,3 +202,65 @@ show; a human must confirm the rendering.
 4. Verify the log empty state and the validation panel still appear and that
    text stays legible over Mica, including with transparency effects disabled in
    Windows settings.
+
+## Phase 2 (preview, progress, summary)
+
+### What changed
+
+- `CopyRequest` gained `ListOnly` and `CompactLog`. `RobocopyArguments` now also
+  passes `/BYTES` for exact sizes, plus `/L` for a preview.
+- `RobocopyOutputParser` (new) reads the summary table, error lines, and per-file
+  rows from the live stream.
+- `IRobocopyService.RunAsync` takes a progress sink and returns the parsed summary
+  on `CopyResult`.
+- `MainViewModel` gained the preview command, the progress denominator, the result
+  summary, and the failure list; `ByteSize` formats byte counts.
+- The view gained a preview button, determinate progress with rate and remaining
+  time, a result card with a failure list, and a compact log switch.
+  `Controls.xaml` gained a checkbox style.
+
+### Measurements that changed the design
+
+| Question | Measured answer | Consequence |
+| --- | --- | --- |
+| Is Robocopy's output localizable? | Yes. With its message resources reachable this host prints 目录 / 文件 / 字节 / 错误; with them blocked it prints English. | The parser matches shape and row position, never words. Phase 2 was planned on the assumption that Robocopy's labels are always English; that assumption was wrong, and the scope text has been corrected. |
+| Does `/UNICODE` fix non-ASCII output? | No. Redirected output starts with a UTF-16 BOM (`FF FE`) followed by narrow bytes, so UTF-16 decoding yields garbage. | `/UNICODE` is not used; the OEM code page is kept. |
+| Are skipped files listed? | No. A second run over an unchanged tree prints no file rows at all. | Every file row is real work, so rows can be counted directly. |
+| Does `/NFL`/`/NDL` help the compact view? | No. It removes the rows progress is counted from. | The compact view filters the log inside Rovo instead. |
+| Does `/L` create the destination? | No. | The preview test asserts the destination still does not exist. |
+| Do `/BYTES` sizes carry separators? | No (`1500`, `2500`, `4000`). | Sizes parse as plain integers. |
+
+Two defects were found by testing rather than by inspection: the failure detector
+searched backwards from the parenthesis and landed on the space in front of it, and
+because the summary rows are positional, a fixture missing its `Dirs:` row shifted
+every later row.
+
+### Evidence (local Windows, this host)
+
+| Check | Result |
+| --- | --- |
+| Release build `Rovo.slnx -c Release --no-restore` | Passed; 0 warnings, 0 errors |
+| Tests `Rovo.Tests -c Release --no-build` | 74 passed, 0 failed, 0 skipped (40 before; 34 added) |
+| Parser tests | English and Chinese fixtures, both taken from real captured output |
+| Real Robocopy integration | preview totals, failure extraction, compact filtering, and counter/summary agreement |
+| `scripts/Verify-Wpf.ps1` | Passed on 3 consecutive runs |
+
+One assertion ties both halves together end to end: on a real copy the live counters
+must equal the parsed summary (`BytesDone == BytesCopied` and
+`FilesDone == FilesCopied`), so the progress denominator and the reported result
+cannot silently disagree.
+
+As with the UI work, screen capture is not usable on this host, so no claim is made
+about how these surfaces look. The data path is verified; the rendering is not.
+
+### Still requires interactive Windows verification
+
+1. Run a preview, read the summary line, then start the copy and confirm progress is
+   determinate and reaches 100%.
+2. Skip the preview and confirm progress stays indeterminate and never shows a
+   percentage.
+3. After a copy that fails on a locked file, confirm the result card and the failure
+   list both appear and name the file.
+4. Toggle the compact log view and confirm the file rows disappear while the summary
+   stays, and that progress still advances.
+5. Preview, then edit the source, and confirm the preview summary is cleared.

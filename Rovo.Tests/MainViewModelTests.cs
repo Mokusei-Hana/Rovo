@@ -211,14 +211,138 @@ public sealed class MainViewModelTests
         Assert.Contains($"{6_000:N0} 行较早日志", vm.OutputSummary);
     }
 
+    [Fact]
+    public async Task PreviewTotalsBecomeTheProgressDenominatorForTheNextRun()
+    {
+        using var folders = new TestFolders();
+        var totals = new CopySummary(3, 2, 1, 0, 1, 6000, 5000, 1000, 0, []);
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var progressReported = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var vm = Create(new FakeService(
+            async (request, _, _) =>
+            {
+                if (request.ListOnly) return CopyResult.FromExitCode(0, totals);
+                await released.Task;
+                return CopyResult.FromExitCode(1, totals);
+            },
+            (request, progress) =>
+            {
+                if (request.ListOnly) return;
+                progress.Report(new CopyProgress(2500, 1));
+                progressReported.TrySetResult();
+            }), folders);
+
+        await vm.PreviewCommand.ExecuteAsync(null);
+        Assert.True(vm.HasSummary);
+        Assert.Equal("试运行结果", vm.SummaryTitle);
+        Assert.Contains("将复制 2 个文件", vm.SummaryText);
+
+        var running = vm.StartCommand.ExecuteAsync(null);
+        await progressReported.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.DrainOutput();
+        Assert.False(vm.IsProgressIndeterminate);
+        Assert.Equal(50d, vm.ProgressValue, 1);
+        Assert.Contains("2.4 KB / 4.9 KB", vm.ProgressText);
+        Assert.Contains("1/2 个文件", vm.ProgressText);
+
+        released.TrySetResult();
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("本次结果", vm.SummaryTitle);
+        Assert.Contains("已复制 2 个文件", vm.SummaryText);
+    }
+
+    [Fact]
+    public async Task WithoutAPreviewProgressStaysIndeterminate()
+    {
+        using var folders = new TestFolders();
+        var totals = new CopySummary(3, 1, 2, 0, 0, 6000, 5000, 1000, 0, []);
+        var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var progressReported = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var vm = Create(new FakeService(
+            async (_, _, _) =>
+            {
+                await released.Task;
+                return CopyResult.FromExitCode(1, totals);
+            },
+            (_, progress) =>
+            {
+                progress.Report(new CopyProgress(2500, 1));
+                progressReported.TrySetResult();
+            }), folders);
+
+        var running = vm.StartCommand.ExecuteAsync(null);
+        await progressReported.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        vm.DrainOutput();
+        Assert.True(vm.IsProgressIndeterminate);
+        Assert.Contains("已复制 2.4 KB", vm.ProgressText);
+
+        released.TrySetResult();
+        await running.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.False(vm.IsProgressIndeterminate);
+    }
+
+    [Fact]
+    public async Task EditingAnInputDropsThePreviewAndItsTotals()
+    {
+        using var folders = new TestFolders();
+        var totals = new CopySummary(3, 2, 1, 0, 1, 6000, 5000, 1000, 0, []);
+        var vm = Create(new FakeService((_, _, _) => Task.FromResult(CopyResult.FromExitCode(0, totals))), folders);
+
+        await vm.PreviewCommand.ExecuteAsync(null);
+        Assert.True(vm.HasSummary);
+
+        // Editing an input drops the preview, because its totals no longer describe
+        // the copy that would run.
+        vm.Source = folders.Source + "-elsewhere";
+        Assert.False(vm.HasSummary);
+
+        // A finished run's summary is a result, not a preview, so it stays.
+        vm.Source = folders.Source;
+        await vm.StartCommand.ExecuteAsync(null);
+        Assert.Equal("本次结果", vm.SummaryTitle);
+        vm.Source = folders.Source + "-elsewhere";
+        Assert.True(vm.HasSummary);
+    }
+
+    [Fact]
+    public async Task SurfacesParsedFailuresFromTheSummary()
+    {
+        using var folders = new TestFolders();
+        var totals = new CopySummary(3, 2, 0, 1, 0, 6000, 3000, 0, 3000,
+            ["ERROR 32 (0x00000020) Copying File D:\\src\\sub\\b.txt"]);
+        var vm = Create(new FakeService((_, _, _) => Task.FromResult(CopyResult.FromExitCode(8, totals))), folders);
+
+        await vm.StartCommand.ExecuteAsync(null);
+        Assert.True(vm.HasFailures);
+        Assert.Single(vm.Failures);
+        Assert.Contains("ERROR 32", vm.Failures[0]);
+        Assert.Contains("失败 1 个", vm.SummaryText);
+    }
+
     private static MainViewModel Create(IRobocopyService service, TestFolders folders) => new(service)
     {
         Source = folders.Source,
         Destination = folders.Destination
     };
 
-    private sealed class FakeService(Func<CopyRequest, IProgress<string>, CancellationToken, Task<CopyResult>> run) : IRobocopyService
+    private sealed class FakeService : IRobocopyService
     {
-        public Task<CopyResult> RunAsync(CopyRequest request, IProgress<string> output, CancellationToken token) => run(request, output, token);
+        private readonly Func<CopyRequest, IProgress<string>, CancellationToken, Task<CopyResult>> run;
+        private readonly Action<CopyRequest, IProgress<CopyProgress>>? reportProgress;
+
+        public FakeService(
+            Func<CopyRequest, IProgress<string>, CancellationToken, Task<CopyResult>> run,
+            Action<CopyRequest, IProgress<CopyProgress>>? reportProgress = null)
+        {
+            this.run = run;
+            this.reportProgress = reportProgress;
+        }
+
+        public Task<CopyResult> RunAsync(
+            CopyRequest request, IProgress<string> output, IProgress<CopyProgress> progress, CancellationToken token)
+        {
+            reportProgress?.Invoke(request, progress);
+            return run(request, output, token);
+        }
     }
 }

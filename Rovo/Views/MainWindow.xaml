@@ -197,30 +197,84 @@
                                            VerticalAlignment="Center" HorizontalAlignment="Right" />
                             </Grid>
                         </Expander.Header>
-                        <Grid Margin="0,14,0,0">
-                            <TextBox x:Name="OutputBox" Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" Height="220"
-                                     IsUndoEnabled="False" VerticalContentAlignment="Top" Padding="12,10"
-                                     Background="{DynamicResource Well.Background}" BorderBrush="{DynamicResource Well.Border}"
-                                     FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="12"
-                                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                     TextChanged="OutputBox_TextChanged" AutomationProperties.Name="Robocopy 日志" />
-                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
-                                <StackPanel.Style>
-                                    <Style TargetType="StackPanel">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Output}" Value="">
-                                                <Setter Property="Visibility" Value="Visible" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </StackPanel.Style>
-                                <TextBlock Text="&#xE756;" Style="{StaticResource Glyph}" FontSize="26"
-                                           Foreground="{DynamicResource Text.Tertiary}" Margin="0,0,0,10" />
-                                <TextBlock Text="开始复制后，运行日志将显示在这里" Foreground="{DynamicResource Text.Tertiary}" FontSize="13" />
-                            </StackPanel>
-                        </Grid>
+                        <StackPanel Margin="0,14,0,0">
+                            <CheckBox Content="简洁视图（隐藏逐文件行）" IsChecked="{Binding CompactLog}"
+                                      IsEnabled="{Binding IsIdle}" Margin="0,0,0,10"
+                                      AutomationProperties.Name="简洁日志视图"
+                                      ToolTip="日志中不显示逐个文件的明细行，只保留目录、汇总与错误。复制大量文件时更容易看到结果。" />
+                            <Grid>
+                                <TextBox x:Name="OutputBox" Text="{Binding Output, Mode=OneWay}" IsReadOnly="True" Height="220"
+                                         IsUndoEnabled="False" VerticalContentAlignment="Top" Padding="12,10"
+                                         Background="{DynamicResource Well.Background}" BorderBrush="{DynamicResource Well.Border}"
+                                         FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI" FontSize="12"
+                                         VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         TextChanged="OutputBox_TextChanged" AutomationProperties.Name="Robocopy 日志" />
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Output}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="&#xE756;" Style="{StaticResource Glyph}" FontSize="26"
+                                               Foreground="{DynamicResource Text.Tertiary}" Margin="0,0,0,10" />
+                                    <TextBlock Text="开始复制后，运行日志将显示在这里" Foreground="{DynamicResource Text.Tertiary}" FontSize="13" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
                     </Expander>
+                </Border>
+
+                <!-- Structured result. The raw log above stays authoritative. -->
+                <Border Margin="0,18,0,0">
+                    <Border.Style>
+                        <Style TargetType="Border" BasedOn="{StaticResource Card}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding HasSummary}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <StackPanel>
+                        <TextBlock Text="{Binding SummaryTitle}" Style="{StaticResource SectionTitle}" />
+                        <TextBlock Text="{Binding SummaryText}" Style="{StaticResource Caption}" FontSize="13" Margin="0,8,0,0" />
+                        <StackPanel Margin="0,14,0,0">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasFailures}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="失败项" Style="{StaticResource SectionTitle}" FontSize="13" />
+                                <TextBlock Text="{Binding FailuresNote}" Style="{StaticResource Caption}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <Border Background="{DynamicResource Well.Background}" BorderBrush="{DynamicResource Well.Border}"
+                                    BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,8,0,0">
+                                <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <ItemsControl ItemsSource="{Binding Failures}" AutomationProperties.Name="失败的文件">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,4"
+                                                           FontFamily="Cascadia Mono, Consolas, Microsoft YaHei UI"
+                                                           Foreground="{DynamicResource Info.Foreground}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>
@@ -235,8 +289,8 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <!-- Always present so showing activity never shifts the layout. -->
-                <ProgressBar Grid.Row="0" IsIndeterminate="{Binding IsRunning}" Background="Transparent"
-                             VerticalAlignment="Top" AutomationProperties.Name="正在复制" />
+                <ProgressBar Grid.Row="0" IsIndeterminate="{Binding IsProgressIndeterminate}" Value="{Binding ProgressValue}"
+                             Background="Transparent" VerticalAlignment="Top" AutomationProperties.Name="正在复制" />
                 <StackPanel Grid.Row="1" Margin="28,16,28,18">
                     <Border Margin="0,0,0,14">
                         <Border.Style>
@@ -259,6 +313,20 @@
                                        Foreground="{DynamicResource Info.Foreground}" AutomationProperties.LiveSetting="Assertive" />
                         </Grid>
                     </Border>
+                    <!-- Only meaningful while a run is in flight; hidden otherwise. -->
+                    <TextBlock Text="{Binding ProgressText}" TextWrapping="Wrap" FontSize="12.5" Margin="2,0,0,12"
+                               Foreground="{DynamicResource Text.Secondary}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasProgressText}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -268,6 +336,9 @@
                                    FontSize="12.5" Foreground="{DynamicResource Text.Secondary}"
                                    AutomationProperties.LiveSetting="Polite" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="试运行(_P)" Command="{Binding PreviewCommand}" Margin="0,0,10,0"
+                                    AutomationProperties.Name="试运行"
+                                    ToolTip="用 /L 列出将要复制的文件并统计总量，不会创建、修改或删除任何文件。完成后可为实际复制提供进度基准。" />
                             <Button Command="{Binding CancelCommand}" Margin="0,0,10,0">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">

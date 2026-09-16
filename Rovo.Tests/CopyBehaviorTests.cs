@@ -14,8 +14,18 @@ public sealed class CopyBehaviorTests
         var request = new CopyRequest(@"C:\source & files\", @"D:\目标 folder\", mode, 0, 3);
         var expected = new List<string> { request.Source, request.Destination };
         if (recursion is not null) expected.Add(recursion);
-        expected.AddRange(["/R:0", "/W:3", "/XJ", "/NP"]);
+        expected.AddRange(["/R:0", "/W:3", "/XJ", "/NP", "/BYTES"]);
         Assert.Equal(expected, RobocopyArguments.Build(request));
+    }
+
+    [Fact]
+    public void ListOnlyAddsThePreviewSwitchAndNothingElse()
+    {
+        var preview = RobocopyArguments.Build(new CopyRequest(@"C:\s", @"D:\d", ListOnly: true));
+        var real = RobocopyArguments.Build(new CopyRequest(@"C:\s", @"D:\d"));
+        Assert.Contains("/L", preview);
+        Assert.DoesNotContain("/L", real);
+        Assert.Equal(real, preview.Where(argument => argument != "/L"));
     }
 
     [Theory]

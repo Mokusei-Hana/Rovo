@@ -8,15 +8,30 @@ Choose source and destination folders, select subfolder handling, set retries, a
 
 - Copies new and changed files using standard Robocopy behavior. Destination-only files are kept.
 - Defaults: all subfolders, two retries, two seconds between retries.
-- Junctions are excluded with `/XJ`. `/NP` suppresses per-file percentages; the UI shows indeterminate activity.
-- Normal Robocopy output is decoded using the Windows OEM code page. Rovo does not force `/UNICODE`; characters outside that code page may not display faithfully even though Unicode paths are passed intact.
+- Junctions are excluded with `/XJ`. `/NP` suppresses per-file percentages; Rovo derives progress from Robocopy's own per-file rows instead.
+- Sizes are requested with `/BYTES`, so the summary reports exact byte counts rather than locale-formatted abbreviations.
+- Normal Robocopy output is decoded using the Windows OEM code page. `/UNICODE` was measured and is not used: when its output is redirected it writes a UTF-16 byte order mark in front of narrow text, which corrupts the stream instead of fixing it. Characters outside that code page may still not display faithfully even though Unicode paths are passed intact.
 - Exit codes 0–1 indicate completion, 2–7 indicate differences to review, and 8 or above indicate failure. Output for the latest run is limited to 10,000 lines.
 - Older output omitted by the limit is counted below the log. Scroll back or select text to inspect it; automatic scrolling resumes when you return to the bottom with no selection. Lines that age out of the limit cannot be preserved.
 - The window follows the Windows app theme: it opens in the light or dark token set reported by the shell and switches live when that setting changes. On Windows 11 22H2 and later the Mica material is used behind translucent cards; older systems and high-contrast sessions keep an opaque themed background.
 - Source and destination must be absolute local or UNC paths. The source must exist; Robocopy can create the destination.
 - Rovo rejects equal or nested paths as an application safety restriction, not a Robocopy limitation. This check compares normalized paths; it does not resolve filesystem aliases or mapped drives.
 
-Settings last for the current session only. Exclusions, mirror/move/purge modes, custom flags, saved jobs, schedules, queues, log export, and installers are outside Phase 1.
+Settings last for the current session only. Exclusions, mirror/move/purge modes, custom flags, saved jobs, schedules, queues, log export, and installers are outside Phase 1 and Phase 2.
+
+## Phase 2
+
+Phase 2 makes a run knowable: what it will do, how far it has got, and what it did.
+
+- **Preview** runs Robocopy with `/L`, so nothing is created, changed, or deleted, and reports how many files would be copied and how many bytes. It is a separate action and never starts a copy by itself.
+- **Progress** becomes determinate once a preview has measured the same inputs: transferred bytes against the total, files against the total, transfer rate, and estimated time remaining. Without a preview it stays indeterminate. Totals clamp at 100% when the source changes mid-run.
+- **Result summary** parses Robocopy's summary table into copied, skipped, and failed counts and bytes, shown separately from the raw log.
+- **Failures** are listed on their own so a failed file can be found without scrolling the log. At most 200 are kept.
+- **Compact log view** hides the per-file rows, so the summary and failures are not pushed out by the 10,000-line limit. Progress keeps working, because the rows are filtered from the log rather than from Robocopy's output.
+
+Editing the source, destination, subfolder mode, or retry settings discards a preview, because its totals no longer describe the copy that would run.
+
+The summary is parsed by shape and position rather than by its words, because Robocopy's output is localized: on a Chinese system the rows read 目录 / 文件 / 字节 and an error reads 错误.
 
 ## Build and run
 

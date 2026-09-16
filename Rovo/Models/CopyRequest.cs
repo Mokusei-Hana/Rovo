@@ -7,4 +7,6 @@ public sealed record CopyRequest(
     string Destination,
     SubfolderMode Subfolders = SubfolderMode.All,
     int Retries = 2,
-    int RetryDelaySeconds = 2);
+    int RetryDelaySeconds = 2,
+    bool ListOnly = false,
+    bool CompactLog = false);

@@ -18,6 +18,11 @@ public static class RobocopyArguments
         arguments.Add($"/W:{request.RetryDelaySeconds}");
         arguments.Add("/XJ");
         arguments.Add("/NP");
+        // Exact byte counts: the summary sizes are otherwise locale-formatted
+        // abbreviations such as "5.8 k", which cannot be parsed reliably.
+        arguments.Add("/BYTES");
+        // List only: reports what a real run would do without changing anything.
+        if (request.ListOnly) arguments.Add("/L");
         return arguments;
     }
 }

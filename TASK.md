@@ -62,13 +62,14 @@ the light/dark themed UI.
   from it and never replaces it.
 
 ### 4. Log fidelity and volume
-- Decode output so non-ASCII paths display faithfully. `README.md` currently
-  discloses that characters outside the Windows OEM code page may not. Confirm
-  what `/UNICODE` actually emits against real output before depending on it, and
-  keep the current decoding as the fallback if that does not hold.
-- Add a compact log view that can suppress the per-file list (`/NFL`, `/NDL`), so
-  the summary and any failures are not pushed out by the 10,000-line retention
-  limit.
+- Decode output so non-ASCII paths display faithfully. `/UNICODE` was measured and
+  rejected: with its output redirected it writes a UTF-16 byte order mark in front
+  of narrow text, so it corrupts the stream instead of fixing it. The Windows OEM
+  code page is kept, which already renders the system's own language correctly.
+- Add a compact log view that hides the per-file rows, so the summary and any
+  failures are not pushed out by the 10,000-line retention limit. The rows are
+  filtered from the log only, because suppressing them at the Robocopy level with
+  `/NFL`/`/NDL` would also remove the rows live progress is counted from.
 
 ### Phase 2 UI / UX
 - The progress and summary surfaces follow the light/dark theme and stay usable at
@@ -97,11 +98,15 @@ the light/dark themed UI.
 
 ## Robocopy Integration
 - Launch the system Robocopy directly with ArgumentList, without shell execution or elevation.
-- Use only the supported subfolder/retry switches plus `/XJ` and `/NP`. Phase 2 adds
-  `/L` and `/NFL`/`/NDL`; `/UNICODE` is added only if Phase 2 item 4 confirms its
-  output encoding against real Robocopy output.
+- Use only the supported subfolder/retry switches plus `/XJ`, `/NP`, and `/BYTES`.
+  Phase 2 adds `/L` for the preview and `/BYTES` so summary sizes are exact integers
+  instead of locale-formatted abbreviations such as "5.8 k". `/UNICODE` and
+  `/NFL`/`/NDL` are deliberately not used.
 - Drain stdout and stderr asynchronously using the Windows OEM code page. Phase 2
-  item 4 revisits this so non-ASCII paths display faithfully.
+  confirmed `/UNICODE` cannot improve on this, so the decoding is unchanged.
+- Parse the summary by shape and position, never by its words. Robocopy's output is
+  localized (on a zh-CN system the rows read 目录 / 文件 / 字节 and an error reads
+  错误), so matching its text would only work in one language.
 - Treat exit codes 0–1 as completed, 2–7 as requiring review, and 8+ as failed.
 - Reject equal/nested normalized paths; filesystem aliases and mapped drives are not resolved.
 - Cancellation does not roll back copied files and may leave the current file incomplete.
@@ -152,8 +157,10 @@ Phase 2 adds none of these.
   and extended large-tree responsiveness. See VERIFICATION.md for exact evidence.
 
 ### Phase 2 progress
-Scope defined above; not started.
-- [ ] Preview a run before it starts (`/L`).
-- [ ] Determinate progress, transfer rate, and time remaining.
-- [ ] Structured result summary and failure list.
-- [ ] Log fidelity for non-ASCII paths, and a compact log view.
+- [x] Preview a run before it starts (`/L`).
+- [x] Determinate progress, transfer rate, and time remaining.
+- [x] Structured result summary and failure list.
+- [x] Compact log view, and `/UNICODE` measured and rejected.
+- [ ] Confirm the preview, progress, summary and failure surfaces on screen; this
+  host could not capture the window, so only the data path is verified. See
+  VERIFICATION.md.
