@@ -24,7 +24,7 @@ Settings last for the current session only. Exclusions, mirror/move/purge modes,
 Phase 2 makes a run knowable: what it will do, how far it has got, and what it did.
 
 - **Preview** runs Robocopy with `/L`, so nothing is created, changed, or deleted, and reports how many files would be copied and how many bytes. It is a separate action and never starts a copy by itself.
-- **Progress** becomes determinate once a preview has measured the same inputs: transferred bytes against the total, files against the total, transfer rate, and estimated time remaining. Without a preview it stays indeterminate. Totals clamp at 100% when the source changes mid-run.
+- **Progress** becomes determinate once a preview has measured the same inputs: a full-width accent bar with the percentage beside it, plus transferred bytes against the total, files against the total, transfer rate, and estimated time remaining. Without a preview the bar stays indeterminate and shows no percentage. Totals clamp at 100% when the source changes mid-run.
 - **Result summary** parses Robocopy's summary table into copied, skipped, and failed counts and bytes, shown separately from the raw log.
 - **Failures** are listed on their own so a failed file can be found without scrolling the log. At most 200 are kept.
 - **Compact log view** hides the per-file rows, so the summary and failures are not pushed out by the 10,000-line limit. Progress keeps working, because the rows are filtered from the log rather than from Robocopy's output.

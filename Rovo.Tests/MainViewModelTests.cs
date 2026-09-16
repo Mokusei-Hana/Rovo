@@ -242,6 +242,7 @@ public sealed class MainViewModelTests
         vm.DrainOutput();
         Assert.False(vm.IsProgressIndeterminate);
         Assert.Equal(50d, vm.ProgressValue, 1);
+        Assert.Equal("50%", vm.ProgressPercentText);
         Assert.Contains("2.4 KB / 4.9 KB", vm.ProgressText);
         Assert.Contains("1/2 个文件", vm.ProgressText);
 
@@ -274,6 +275,8 @@ public sealed class MainViewModelTests
         await progressReported.Task.WaitAsync(TimeSpan.FromSeconds(5));
         vm.DrainOutput();
         Assert.True(vm.IsProgressIndeterminate);
+        // No total means no figure, so the bar cannot imply a percentage it does not know.
+        Assert.Equal("", vm.ProgressPercentText);
         Assert.Contains("已复制 2.4 KB", vm.ProgressText);
 
         released.TrySetResult();

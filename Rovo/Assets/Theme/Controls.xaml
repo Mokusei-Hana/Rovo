@@ -495,21 +495,22 @@
 
     <!-- ===================== ProgressBar ===================== -->
     <Style TargetType="ProgressBar">
-        <Setter Property="Height" Value="3" />
+        <Setter Property="Height" Value="8" />
         <Setter Property="Background" Value="{DynamicResource Progress.Track}" />
         <Setter Property="Foreground" Value="{DynamicResource Accent}" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ProgressBar">
-                    <Border Background="{TemplateBinding Background}" ClipToBounds="True">
+                    <Border Background="{TemplateBinding Background}" CornerRadius="4" ClipToBounds="True">
                         <Grid>
                             <Rectangle x:Name="PART_Track" Fill="Transparent" />
-                            <Rectangle x:Name="PART_Indicator" HorizontalAlignment="Left" Fill="{TemplateBinding Foreground}" />
+                            <Rectangle x:Name="PART_Indicator" HorizontalAlignment="Left" RadiusX="4" RadiusY="4"
+                                       Fill="{TemplateBinding Foreground}" />
                             <!-- Indeterminate activity: a width-independent wipe, so it reads
                                  correctly whether the window is at its minimum or maximised. -->
-                            <Border x:Name="ActivityFill" HorizontalAlignment="Stretch" Background="{TemplateBinding Foreground}"
-                                    RenderTransformOrigin="0,0.5" Visibility="Collapsed">
+                            <Border x:Name="ActivityFill" HorizontalAlignment="Stretch" CornerRadius="4"
+                                    Background="{TemplateBinding Foreground}" RenderTransformOrigin="0,0.5" Visibility="Collapsed">
                                 <Border.RenderTransform>
                                     <ScaleTransform ScaleX="0" />
                                 </Border.RenderTransform>

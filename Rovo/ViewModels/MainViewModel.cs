@@ -42,13 +42,21 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     [ObservableProperty] private string outputSummary = "本次日志 · 最多保留 10,000 行";
     [ObservableProperty] private bool compactLog;
 
-    [ObservableProperty] private double progressValue;
-    [ObservableProperty] private bool isProgressIndeterminate;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasProgressText))]
-    private string progressText = "";
+    [NotifyPropertyChangedFor(nameof(ProgressPercentText))]
+    private double progressValue;
 
-    public bool HasProgressText => ProgressText.Length > 0;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ProgressPercentText))]
+    private bool isProgressIndeterminate;
+
+    [ObservableProperty] private string progressText = "";
+
+    // Blank while the total is unknown, so a running bar never shows a fake figure.
+    public string ProgressPercentText =>
+        IsProgressIndeterminate || ProgressValue <= 0
+            ? ""
+            : ProgressValue.ToString("0", CultureInfo.InvariantCulture) + "%";
 
     [ObservableProperty] private bool hasSummary;
     [ObservableProperty] private string summaryTitle = "";
