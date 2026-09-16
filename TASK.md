@@ -27,8 +27,69 @@ The scope below records the existing README and implementation; it does not add 
 - Show live output, completion outcome, and exit code.
 - Cancel an operation and wait for Robocopy to exit before allowing another run or closing.
 
+## Phase 2 Requirements
+Phase 2 makes a run knowable: what it will do before it starts, how far it has
+progressed while it runs, and what it did once it finished. It adds no destructive
+mode and no persistent state, so the Out of Scope list is unchanged. It builds on
+the light/dark themed UI.
+
+### 1. Preview a run before it starts
+- Add a preview action that runs Robocopy with `/L`, so nothing is created,
+  changed, or deleted.
+- Report at least: files that would be copied, files that already match, bytes
+  that would be transferred, and the directory pairs involved.
+- A preview is cancellable and is never followed automatically by a real copy.
+- A preview enumerates the tree a second time, so it must be optional, run off the
+  UI thread, and be skippable without delaying a copy.
+- A completed preview supplies the denominator for item 2.
+
+### 2. Determinate progress while copying
+- When a file and byte total is known, show determinate progress in place of the
+  indeterminate activity state.
+- Also show transferred bytes against the total, files against the total, transfer
+  rate, and an estimated time remaining.
+- When no total is known (preview skipped, failed, or still running), fall back to
+  the Phase 1 indeterminate indication.
+- Progress must never jump backwards to zero, and a total exceeded because the
+  source changed mid-run must clamp at 100% rather than overflow.
+
+### 3. Structured result summary
+- Parse the Robocopy summary table and present copied, skipped, and failed counts
+  and bytes, plus elapsed time, separately from the raw log.
+- List failed items on their own so a failure can be found without scrolling
+  through the log.
+- The raw log stays available and authoritative; every summary figure is derived
+  from it and never replaces it.
+
+### 4. Log fidelity and volume
+- Decode output so non-ASCII paths display faithfully. `README.md` currently
+  discloses that characters outside the Windows OEM code page may not. Confirm
+  what `/UNICODE` actually emits against real output before depending on it, and
+  keep the current decoding as the fallback if that does not hold.
+- Add a compact log view that can suppress the per-file list (`/NFL`, `/NDL`), so
+  the summary and any failures are not pushed out by the 10,000-line retention
+  limit.
+
+### Phase 2 UI / UX
+- The progress and summary surfaces follow the light/dark theme and stay usable at
+  the minimum window size and at 100%, 150%, and 200% scaling.
+- Parsing and summary computation run off the UI thread; the UI thread receives
+  bounded snapshots only, as in Phase 1.
+- The existing log viewport and selection behaviour is preserved.
+
+### Phase 2 acceptance criteria
+- Preview a folder tree containing new, changed, and already-matching files, and
+  confirm the destination is untouched afterwards.
+- Progress reaches 100% on a run whose source does not change, and degrades to the
+  indeterminate state when the preview is skipped.
+- Unit-test the summary and failure parsers against recorded real Robocopy output,
+  including a non-ASCII path case.
+- Real Robocopy integration tests cover preview, the summary, and cancellation of
+  a run with a known total.
+
 ## UI / UX
-- Native WPF, keyboard-accessible controls, readable errors, and indeterminate activity.
+- Native WPF, keyboard-accessible controls, readable errors, and activity
+  indication: indeterminate until a total is known, determinate once it is (see Phase 2).
 - Keep folder I/O and process startup off the UI thread, including unavailable UNC paths.
 - Retain at most 10,000 output lines in each pending/visible buffer; flush a bounded batch on the UI thread.
 - Preserve the output viewport when inspecting previous lines; disclose omitted older output.
@@ -36,8 +97,11 @@ The scope below records the existing README and implementation; it does not add 
 
 ## Robocopy Integration
 - Launch the system Robocopy directly with ArgumentList, without shell execution or elevation.
-- Use only the supported subfolder/retry switches plus `/XJ` and `/NP`.
-- Drain stdout and stderr asynchronously using the Windows OEM code page.
+- Use only the supported subfolder/retry switches plus `/XJ` and `/NP`. Phase 2 adds
+  `/L` and `/NFL`/`/NDL`; `/UNICODE` is added only if Phase 2 item 4 confirms its
+  output encoding against real Robocopy output.
+- Drain stdout and stderr asynchronously using the Windows OEM code page. Phase 2
+  item 4 revisits this so non-ASCII paths display faithfully.
 - Treat exit codes 0–1 as completed, 2–7 as requiring review, and 8+ as failed.
 - Reject equal/nested normalized paths; filesystem aliases and mapped drives are not resolved.
 - Cancellation does not roll back copied files and may leave the current file incomplete.
@@ -45,6 +109,8 @@ The scope below records the existing README and implementation; it does not add 
 ## Out of Scope
 Mirror/move/purge modes, custom flags, exclusions, saved jobs, persistence, schedules,
 queues, log export, installers, WebView, large UI frameworks, databases, and plugins.
+
+Phase 2 adds none of these.
 
 ## Acceptance Criteria
 - Restore and Release build the solution with the .NET 10 SDK.
@@ -67,8 +133,9 @@ queues, log export, installers, WebView, large UI frameworks, databases, and plu
   unless needed to investigate a concrete bug.
 - List UI/UX behaviors requiring manual confirmation for the user to check.
 - Commit completed work directly; permission to commit does not imply permission to push.
-- Phase 2 functionality has not been specified. Obtain the next feature scope
-  before adding features currently listed as out of scope.
+- Phase 2 is specified above. The exclusions, saved jobs, persistence, schedules,
+  queues, log export, installers, and destructive modes in Out of Scope still need
+  their own scope decision before any of them is added.
 
 ## Current Progress (2026-09-14)
 - [x] Review `main` and `fix/phase1-responsiveness`; continue from the latter.
@@ -83,3 +150,10 @@ queues, log export, installers, WebView, large UI frameworks, databases, and plu
 - [ ] Complete remaining interactive Windows checks: DPI/keyboard/dialogs, actual
   unavailable UNC and denied access, close confirmation during copying/validation,
   and extended large-tree responsiveness. See VERIFICATION.md for exact evidence.
+
+### Phase 2 progress
+Scope defined above; not started.
+- [ ] Preview a run before it starts (`/L`).
+- [ ] Determinate progress, transfer rate, and time remaining.
+- [ ] Structured result summary and failure list.
+- [ ] Log fidelity for non-ASCII paths, and a compact log view.
