@@ -158,4 +158,25 @@ public sealed class CopyBehaviorTests
 
         Assert.Null(CopyRequestValidator.Validate(new(file, child)));
     }
+
+    [Fact]
+    public void MoveUsesMoveForAFolderAndMovForASingleFile()
+    {
+        using var folders = new TestFolders();
+        var file = Path.Combine(folders.Source, "report.txt");
+        File.WriteAllText(file, "content");
+
+        var folderMove = RobocopyArguments.Build(new(folders.Source, folders.Destination, Move: true));
+        Assert.Contains("/MOVE", folderMove);
+        Assert.DoesNotContain("/MOV", folderMove);
+
+        var fileMove = RobocopyArguments.Build(new(file, folders.Destination, Move: true));
+        Assert.Contains("/MOV", fileMove);
+        // /MOVE is free to remove the folder holding the file once that folder empties.
+        Assert.DoesNotContain("/MOVE", fileMove);
+
+        var copy = RobocopyArguments.Build(new(folders.Source, folders.Destination));
+        Assert.DoesNotContain("/MOVE", copy);
+        Assert.DoesNotContain("/MOV", copy);
+    }
 }

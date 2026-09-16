@@ -104,6 +104,26 @@ file keeps its name and the destination stays a folder.
   subfolder of that folder is allowed, because no recursion switch is passed.
 - Renaming on copy is not offered, because Robocopy cannot rename.
 
+## Move mode
+
+Requested directly, after Phase 2. This is the first destructive mode and the request
+is its scope decision; mirror and purge modes remain out of scope.
+
+- `/MOVE` for a folder source: files and directories are moved, and the source tree
+  including its root is removed.
+- `/MOV` for a file source: only that file is deleted. `/MOVE` is deliberately not
+  used there, because it is free to remove the folder holding the file once that
+  folder empties.
+- The mode is a visible checkbox in the route card rather than a control inside the
+  collapsed options, so it cannot be switched on unnoticed.
+- A move is confirmed before it starts. The view model composes the warning and the
+  view shows it, because only the view owns dialogs.
+- A preview is never confirmed and never deletes anything: `/L` was measured to
+  change nothing even with `/MOVE` present.
+- Cancelling leaves already-moved files where they are; they do not return to the
+  source. The status line says so explicitly.
+- There is no rollback and no recycle-bin step. Deletion is permanent.
+
 ## UI / UX
 - Native WPF, keyboard-accessible controls, readable errors, and activity
   indication: indeterminate until a total is known, determinate once it is (see Phase 2).
@@ -111,6 +131,8 @@ file keeps its name and the destination stays a folder.
 - Retain at most 10,000 output lines in each pending/visible buffer; flush a bounded batch on the UI thread.
 - Preserve the output viewport when inspecting previous lines; disclose omitted older output.
 - Keep the window usable at minimum size and 100%, 150%, and 200% Windows scaling.
+- The connector between the source and destination is a button that swaps the two
+  paths. It is disabled with the rest of the card while an operation is running.
 
 ## Robocopy Integration
 - Launch the system Robocopy directly with ArgumentList, without shell execution or elevation.
@@ -128,10 +150,10 @@ file keeps its name and the destination stays a folder.
 - Cancellation does not roll back copied files and may leave the current file incomplete.
 
 ## Out of Scope
-Mirror/move/purge modes, custom flags, exclusions, saved jobs, persistence, schedules,
+Mirror and purge modes, custom flags, exclusions, saved jobs, persistence, schedules,
 queues, log export, installers, WebView, large UI frameworks, databases, and plugins.
 
-Phase 2 adds none of these.
+Beyond move mode, Phase 2 adds none of these.
 
 ## Acceptance Criteria
 - Restore and Release build the solution with the .NET 10 SDK.
@@ -154,9 +176,10 @@ Phase 2 adds none of these.
   unless needed to investigate a concrete bug.
 - List UI/UX behaviors requiring manual confirmation for the user to check.
 - Commit completed work directly; permission to commit does not imply permission to push.
-- Phase 2 is specified above. The exclusions, saved jobs, persistence, schedules,
-  queues, log export, installers, and destructive modes in Out of Scope still need
-  their own scope decision before any of them is added.
+- Phase 2 is specified above, and move mode was requested on top of it. The
+  exclusions, saved jobs, persistence, schedules, queues, log export, installers, and
+  the mirror and purge modes in Out of Scope still need their own scope decision
+  before any of them is added.
 
 ## Current Progress (2026-09-14)
 - [x] Review `main` and `fix/phase1-responsiveness`; continue from the latter.

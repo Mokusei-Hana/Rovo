@@ -9,4 +9,5 @@ public sealed record CopyRequest(
     int Retries = 2,
     int RetryDelaySeconds = 2,
     bool ListOnly = false,
-    bool CompactLog = false);
+    bool CompactLog = false,
+    bool Move = false);

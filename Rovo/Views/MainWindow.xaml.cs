@@ -25,6 +25,10 @@ public partial class MainWindow : Window
         InitializeComponent();
         this.viewModel = viewModel;
         DataContext = viewModel;
+        // Only the view owns dialogs, so a destructive move asks here before running.
+        viewModel.ConfirmDestructiveAction = message =>
+            MessageBox.Show(this, message, "确认移动", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+                == MessageBoxResult.Yes;
         SourceInitialized += (_, _) => WindowBackdrop.Apply(this);
         viewModel.PropertyChanging += ViewModel_PropertyChanging;
         outputTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(150), DispatcherPriority.Background,
@@ -37,6 +41,13 @@ public partial class MainWindow : Window
     }
 
     private async void BrowseSource_Click(object sender, RoutedEventArgs e) => await BrowseFolderAsync(isSource: true);
+
+    private void SwapPaths_Click(object sender, RoutedEventArgs e)
+    {
+        if (!viewModel.IsIdle) return;
+        // Reading both before assigning makes this a swap rather than two overwrites.
+        (viewModel.Source, viewModel.Destination) = (viewModel.Destination, viewModel.Source);
+    }
 
     private async void BrowseDestination_Click(object sender, RoutedEventArgs e) => await BrowseFolderAsync(isSource: false);
 

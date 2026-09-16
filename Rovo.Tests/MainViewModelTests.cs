@@ -322,6 +322,65 @@ public sealed class MainViewModelTests
         Assert.Contains("失败 1 个", vm.SummaryText);
     }
 
+    [Fact]
+    public async Task AMoveIsConfirmedBeforeItRunsAndCanBeDeclined()
+    {
+        using var folders = new TestFolders();
+        var calls = 0;
+        var vm = Create(new FakeService((_, _, _) =>
+        {
+            calls++;
+            return Task.FromResult(CopyResult.FromExitCode(1));
+        }), folders);
+
+        string? prompt = null;
+        vm.ConfirmDestructiveAction = message => { prompt = message; return false; };
+        vm.MoveFiles = true;
+        await vm.StartCommand.ExecuteAsync(null);
+
+        Assert.NotNull(prompt);
+        Assert.Contains("删除源文件", prompt);
+        Assert.Equal(0, calls);
+        Assert.True(vm.IsIdle);
+        Assert.Contains("已取消移动", vm.Status);
+
+        vm.ConfirmDestructiveAction = _ => true;
+        await vm.StartCommand.ExecuteAsync(null);
+        Assert.Equal(1, calls);
+        Assert.Contains("移动完成", vm.Status);
+    }
+
+    [Fact]
+    public async Task APlainCopyIsNeverConfirmed()
+    {
+        using var folders = new TestFolders();
+        var asked = false;
+        var vm = Create(new FakeService((_, _, _) => Task.FromResult(CopyResult.FromExitCode(1))), folders);
+        vm.ConfirmDestructiveAction = _ => { asked = true; return true; };
+
+        await vm.StartCommand.ExecuteAsync(null);
+
+        Assert.False(asked);
+        Assert.Contains("复制完成", vm.Status);
+    }
+
+    [Fact]
+    public async Task APreviewOfAMoveIsNotConfirmed()
+    {
+        using var folders = new TestFolders();
+        var asked = false;
+        var totals = new CopySummary(1, 1, 0, 0, 0, 10, 10, 0, 0, []);
+        var vm = Create(new FakeService((_, _, _) => Task.FromResult(CopyResult.FromExitCode(0, totals))), folders);
+        vm.ConfirmDestructiveAction = _ => { asked = true; return false; };
+        vm.MoveFiles = true;
+
+        await vm.PreviewCommand.ExecuteAsync(null);
+
+        // A list-only run changes nothing, so it must not be gated behind a warning.
+        Assert.False(asked);
+        Assert.Contains("将移动 1 个文件", vm.SummaryText);
+    }
+
     private static MainViewModel Create(IRobocopyService service, TestFolders folders) => new(service)
     {
         Source = folders.Source,

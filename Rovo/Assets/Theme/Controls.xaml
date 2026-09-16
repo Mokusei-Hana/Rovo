@@ -162,6 +162,17 @@
         <Setter Property="MinWidth" Value="132" />
     </Style>
 
+    <!-- Compact square icon button, matching the Fluent icon-button shape. -->
+    <Style x:Key="IconButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Width" Value="28" />
+        <Setter Property="Height" Value="28" />
+        <Setter Property="MinWidth" Value="28" />
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="{DynamicResource Surface.Opaque}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Divider}" />
+    </Style>
+
     <!-- ===================== TextBox ===================== -->
     <Style TargetType="TextBox">
         <Setter Property="Padding" Value="11,7" />

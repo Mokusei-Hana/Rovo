@@ -206,6 +206,63 @@ public sealed class RobocopyIntegrationTests
         Assert.Equal(1, result.Summary.FilesCopied);
     }
 
+    [WindowsFact]
+    public async Task MoveRemovesTheSourceTreeAfterCopying()
+    {
+        using var folders = new TestFolders();
+        var nested = Directory.CreateDirectory(Path.Combine(folders.Source, "nested")).FullName;
+        File.WriteAllText(Path.Combine(folders.Source, "one.txt"), "one");
+        File.WriteAllText(Path.Combine(nested, "two.txt"), "two");
+
+        var result = await new RobocopyService().RunAsync(
+            new(folders.Source, folders.Destination, Move: true),
+            new CollectedOutput(), new NoProgress(), CancellationToken.None);
+
+        Assert.True(result.ExitCode is >= 0 and < 8);
+        Assert.Equal("one", File.ReadAllText(Path.Combine(folders.Destination, "one.txt")));
+        Assert.Equal("two", File.ReadAllText(Path.Combine(folders.Destination, "nested", "two.txt")));
+        // /MOVE removes the source directories too, so the source root itself is gone.
+        Assert.False(Directory.Exists(folders.Source));
+        Assert.NotNull(result.Summary);
+        Assert.Equal(2, result.Summary.FilesCopied);
+    }
+
+    [WindowsFact]
+    public async Task MoveOfASingleFileKeepsTheFolderHoldingIt()
+    {
+        using var folders = new TestFolders();
+        var file = Path.Combine(folders.Source, "move-me.txt");
+        File.WriteAllText(file, "move me");
+        File.WriteAllText(Path.Combine(folders.Source, "stays.txt"), "stays");
+
+        var result = await new RobocopyService().RunAsync(
+            new(file, folders.Destination, Move: true),
+            new CollectedOutput(), new NoProgress(), CancellationToken.None);
+
+        Assert.True(result.ExitCode is >= 0 and < 8);
+        Assert.Equal("move me", File.ReadAllText(Path.Combine(folders.Destination, "move-me.txt")));
+        Assert.False(File.Exists(file));
+        // /MOV is used for a file source, so the folder survives with its other file.
+        Assert.True(Directory.Exists(folders.Source));
+        Assert.Equal("stays", File.ReadAllText(Path.Combine(folders.Source, "stays.txt")));
+    }
+
+    [WindowsFact]
+    public async Task PreviewingAMoveChangesNothing()
+    {
+        using var folders = new TestFolders();
+        File.WriteAllText(Path.Combine(folders.Source, "one.txt"), "one");
+
+        var result = await new RobocopyService().RunAsync(
+            new(folders.Source, folders.Destination, ListOnly: true, Move: true),
+            new CollectedOutput(), new NoProgress(), CancellationToken.None);
+
+        Assert.NotNull(result.Summary);
+        Assert.Equal(1, result.Summary.FilesCopied);
+        Assert.True(File.Exists(Path.Combine(folders.Source, "one.txt")));
+        Assert.False(Directory.Exists(folders.Destination));
+    }
+
     private sealed class CollectedOutput : IProgress<string>
     {
         private readonly System.Collections.Concurrent.ConcurrentQueue<string> lines = new();

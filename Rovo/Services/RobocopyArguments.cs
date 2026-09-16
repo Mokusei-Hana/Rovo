@@ -27,6 +27,13 @@ public static class RobocopyArguments
         arguments.Add($"/W:{request.RetryDelaySeconds}");
         arguments.Add("/XJ");
         arguments.Add("/NP");
+        if (request.Move)
+        {
+            // /MOVE also removes the source directories, which is what moving a folder
+            // means. For a single file /MOV is used instead: /MOVE would be free to
+            // remove the folder holding it once that folder empties.
+            arguments.Add(filter is not null ? "/MOV" : "/MOVE");
+        }
         // Exact byte counts: the summary sizes are otherwise locale-formatted
         // abbreviations such as "5.8 k", which cannot be parsed reliably.
         arguments.Add("/BYTES");

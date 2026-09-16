@@ -52,7 +52,8 @@
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="34" />
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
@@ -93,7 +94,7 @@
                             </Grid>
                         </StackPanel>
 
-                        <!-- Flow connector between the two folder slots. -->
+                        <!-- Flow connector; the chip swaps the two paths. -->
                         <Grid Grid.Row="1" Grid.Column="0" Margin="0,0,14,0">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="*" />
@@ -101,11 +102,16 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <Border Grid.Row="0" Width="2" Background="{DynamicResource Divider}" HorizontalAlignment="Center" />
-                            <Border Grid.Row="1" Width="18" Height="18" CornerRadius="9" Margin="0,3"
-                                    Background="{DynamicResource Surface.Opaque}" BorderBrush="{DynamicResource Divider}" BorderThickness="1">
-                                <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="9"
-                                           Foreground="{DynamicResource Accent.Text}" />
-                            </Border>
+                            <Button Grid.Row="1" Style="{StaticResource IconButton}" Margin="0,4" Click="SwapPaths_Click"
+                                    AutomationProperties.Name="交换来源和目标"
+                                    ToolTip="交换来源和目标">
+                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="&#xE70E;" Style="{StaticResource Glyph}" FontSize="8"
+                                               Foreground="{DynamicResource Accent.Text}" />
+                                    <TextBlock Text="&#xE70D;" Style="{StaticResource Glyph}" FontSize="8"
+                                               Foreground="{DynamicResource Accent.Text}" />
+                                </StackPanel>
+                            </Button>
                             <Border Grid.Row="2" Width="2" Background="{DynamicResource Divider}" HorizontalAlignment="Center" />
                         </Grid>
 
@@ -139,6 +145,29 @@
                                 <Button Grid.Column="1" Content="浏览…" Margin="10,0,0,0" Click="BrowseDestination_Click"
                                         AutomationProperties.Name="浏览目标文件夹" />
                             </Grid>
+                        </StackPanel>
+
+                        <!-- Destructive mode, kept in the open rather than inside the collapsed
+                             options so it is never switched on by accident. -->
+                        <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Margin="0,16,0,0">
+                            <Border Height="1" Background="{DynamicResource Divider}" Margin="0,0,0,14" />
+                            <CheckBox IsChecked="{Binding MoveFiles}"
+                                      AutomationProperties.Name="移动文件"
+                                      Content="移动：复制成功后删除源文件" />
+                            <TextBlock Margin="26,7,0,0"
+                                       Text="源文件会在复制成功后删除，且不进回收站。源为文件夹时整个源文件夹都会被删除；取消或中途失败时，已移动的文件不会回到原处。"
+                                       Foreground="{DynamicResource Info.Foreground}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MoveFiles}" Value="True">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                     </Grid>
                 </Border>

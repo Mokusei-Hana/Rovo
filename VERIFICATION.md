@@ -291,3 +291,50 @@ every subdirectory, so that behaviour is pinned by a test rather than by a comme
    button.
 3. Confirm the two source buttons, the path field, and the destination field still fit
    at the minimum window size and at 200% scaling.
+
+## Move mode and path swap (requested after Phase 2)
+
+### What Robocopy actually does (measured, not assumed)
+
+| Command | Source afterwards | Destination |
+| --- | --- | --- |
+| `/E /MOVE` | the whole tree is gone, **including the source root** | complete |
+| `/E /MOV` | files gone, empty folders left behind | complete |
+| `/E /MOVE /L` | untouched | not created |
+| folder source + `a.txt` filter + `/MOV` | only `a.txt` gone; other files and folders kept | `a.txt` |
+| folder source + `a.txt` filter + `/MOVE` | only `a.txt` gone (the folder was not empty) | `a.txt` |
+
+Those measurements drive two decisions: a folder source uses `/MOVE`, and a single-file
+source uses `/MOV`, so the folder holding the file cannot be removed once it empties.
+`/L` changing nothing is what makes previewing a move safe, and a test pins it.
+
+Because move deletes files permanently, it is the first Rovo feature that is confirmed
+before it runs. The confirmation is composed in the view model and shown by the view,
+which is the only place that owns dialogs.
+
+### What changed
+
+- `CopyRequest` gained `Move`; `RobocopyArguments` adds `/MOVE` or `/MOV`.
+- `MainViewModel` gained `MoveFiles`, the `ConfirmDestructiveAction` hook the view fills
+  in, and move-aware status and summary wording.
+- The route card gained the move checkbox and its warning; the connector chip became a
+  button that swaps the two paths, backed by a new `IconButton` style.
+
+### Evidence (local Windows, this host)
+
+| Check | Result |
+| --- | --- |
+| Release build | 0 warnings, 0 errors |
+| Tests | 88 passed, 0 failed, 0 skipped (81 before; 7 added) |
+| Real Robocopy integration | `/MOVE` removes the source tree, single-file `/MOV` keeps the folder, preview deletes nothing |
+| `scripts/Verify-Wpf.ps1` | Passed on 2 consecutive runs |
+
+### Still requires interactive Windows verification
+
+1. Tick the move checkbox: the warning text must appear, and starting must raise the
+   confirmation. Declining must leave the status saying nothing was changed.
+2. Run a move on a throwaway folder and check the source folder is gone and the
+   destination is complete.
+3. Use the swap button: both paths must exchange, it must be disabled during a run, and
+   it must clear a preview summary.
+4. Check that the extra row in the route card still fits at the minimum window size.

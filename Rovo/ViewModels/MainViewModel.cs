@@ -30,6 +30,19 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     // Copy whose progress can be measured against a preview total.
     private bool progressHasTotal;
     private bool previewRun;
+    // Whether the run in flight was asked to move rather than copy.
+    private bool runIsMove;
+
+    // Set by the view. A move deletes source files, so the run is confirmed first;
+    // only the view owns dialogs.
+    public Func<string, bool>? ConfirmDestructiveAction { get; set; }
+
+    private const string MoveConfirmation =
+        "移动会在复制成功后删除源文件：\n\n" +
+        "· 源为文件夹时，整个源文件夹及其内容都会被删除\n" +
+        "· 不可撤销，删除的文件不进回收站\n" +
+        "· 取消或中途失败时，已移动的文件不会回到原处\n\n" +
+        "确定要继续吗？";
 
     [ObservableProperty] private string source = "";
     [ObservableProperty] private string destination = "";
@@ -41,6 +54,7 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     [ObservableProperty] private string? validationError;
     [ObservableProperty] private string outputSummary = "本次日志 · 最多保留 10,000 行";
     [ObservableProperty] private bool compactLog;
+    [ObservableProperty] private bool moveFiles;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProgressPercentText))]
@@ -105,21 +119,27 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
         {
             // Directory.Exists can block on unavailable UNC paths. Keep the UI responsive,
             // but retain ownership until validation finishes: cancel must never launch a copy later.
-            var request = await PrepareAsync(cancellation.Token);
-            if (request is null) return;
+            var prepared = await PrepareAsync(cancellation.Token);
+            if (prepared is null) return;
+            var request = prepared with { CompactLog = CompactLog, Move = MoveFiles };
+            if (request.Move && ConfirmDestructiveAction is { } confirm && !confirm(MoveConfirmation))
+            {
+                Status = "已取消移动，未做任何更改。";
+                return;
+            }
 
             progressHasTotal = previewedRequest is not null && previewedRequest == Normalize(request);
             previewRun = false;
+            runIsMove = request.Move;
             ResetOutput();
             ClearResult();
-            Status = "正在复制…";
+            Status = runIsMove ? "正在移动…" : "正在复制…";
             ResetProgress();
             latestProgress.Reset();
             runClock.Restart();
             // Service validation and Process.Start also perform synchronous operating-system work.
             var result = await Task.Run(() => service.RunAsync(
-                request with { CompactLog = CompactLog },
-                new OutputProgress(QueueOutput), latestProgress, cancellation.Token), cancellation.Token);
+                request, new OutputProgress(QueueOutput), latestProgress, cancellation.Token), cancellation.Token);
             runClock.Stop();
             ApplyResult(result);
         }
@@ -156,9 +176,12 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
         runCancellation = cancellation;
         try
         {
-            var request = await PrepareAsync(cancellation.Token);
-            if (request is null) return;
+            var prepared = await PrepareAsync(cancellation.Token);
+            if (prepared is null) return;
+            // A preview only lists, so it needs no confirmation even when moving.
+            var request = prepared with { ListOnly = true, CompactLog = false, Move = MoveFiles };
 
+            runIsMove = request.Move;
             ResetOutput();
             ClearResult();
             ResetPreview();
@@ -167,10 +190,9 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
             ResetProgress();
             latestProgress.Reset();
             runClock.Restart();
-            Status = "正在统计将要复制的文件…";
+            Status = runIsMove ? "正在统计将要移动的文件…" : "正在统计将要复制的文件…";
             var result = await Task.Run(() => service.RunAsync(
-                request with { ListOnly = true, CompactLog = false },
-                new OutputProgress(QueueOutput), latestProgress, cancellation.Token), cancellation.Token);
+                request, new OutputProgress(QueueOutput), latestProgress, cancellation.Token), cancellation.Token);
             runClock.Stop();
             DrainOutput();
             ApplyPreview(request, result.Summary);
@@ -233,7 +255,10 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
         };
     }
 
-    private static CopyRequest Normalize(CopyRequest request) => request with { ListOnly = false, CompactLog = false };
+    // Moving or copying the same inputs transfers the same files, so the mode is not
+    // part of the identity a preview total is matched against.
+    private static CopyRequest Normalize(CopyRequest request) =>
+        request with { ListOnly = false, CompactLog = false, Move = false };
 
     private void ApplyPreview(CopyRequest request, CopySummary? summary)
     {
@@ -247,18 +272,23 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
         previewFiles = summary.FilesCopied;
         previewBytes = summary.BytesCopied;
         ApplySummary(summary, isPreview: true);
+        var action = runIsMove ? "移动" : "复制";
         Status = summary.HasWork
-            ? $"试运行完成：将复制 {Count(summary.FilesCopied)} 个文件，共 {ByteSize.Format(summary.BytesCopied)}。"
-            : "试运行完成：没有需要复制的文件。";
+            ? $"试运行完成：将{action} {Count(summary.FilesCopied)} 个文件，共 {ByteSize.Format(summary.BytesCopied)}。"
+            : $"试运行完成：没有需要{action}的文件。";
     }
 
     private void ApplyResult(CopyResult result)
     {
         Status = result.Outcome switch
         {
+            CopyOutcome.Completed when runIsMove => result.ExitCode == 0 ? "已完成，没有需要移动的文件。" : "移动完成。",
             CopyOutcome.Completed => result.ExitCode == 0 ? "已完成，没有需要复制的文件。" : "复制完成。",
+            CopyOutcome.Attention when runIsMove => "移动完成，但存在差异，请查看日志。",
             CopyOutcome.Attention => "已完成，但存在差异，请查看日志。",
+            CopyOutcome.Canceled when runIsMove => "已取消。已移动的文件不会回到原处，未移动的文件仍在源文件夹。",
             CopyOutcome.Canceled => "已取消。已复制的文件会保留，中断的文件可能不完整。",
+            _ when runIsMove => "移动失败，请查看日志。",
             _ => "复制失败，请查看日志。"
         };
         if (result.ExitCode is { } code)
@@ -271,9 +301,11 @@ public partial class MainViewModel(IRobocopyService service) : ObservableObject
     {
         summaryIsPreview = isPreview;
         SummaryTitle = isPreview ? "试运行结果" : "本次结果";
+        var action = runIsMove ? "移动" : "复制";
+        var done = runIsMove ? "已移动" : "已复制";
         SummaryText = isPreview
-            ? $"将复制 {Count(summary.FilesCopied)} 个文件 · {ByteSize.Format(summary.BytesCopied)} · 已是最新 {Count(summary.FilesSkipped)} 个 · 目标独有 {Count(summary.Extras)} 个"
-            : $"已复制 {Count(summary.FilesCopied)} 个文件 · {ByteSize.Format(summary.BytesCopied)} · 跳过 {Count(summary.FilesSkipped)} 个 · 失败 {Count(summary.FilesFailed)} 个";
+            ? $"将{action} {Count(summary.FilesCopied)} 个文件 · {ByteSize.Format(summary.BytesCopied)} · 已是最新 {Count(summary.FilesSkipped)} 个 · 目标独有 {Count(summary.Extras)} 个"
+            : $"{done} {Count(summary.FilesCopied)} 个文件 · {ByteSize.Format(summary.BytesCopied)} · 跳过 {Count(summary.FilesSkipped)} 个 · 失败 {Count(summary.FilesFailed)} 个";
         HasSummary = true;
 
         Failures.Clear();
